@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /mathKartRooms/{document} {
+      allow read, write: if true;
+    }
+    match /mathKartLeaderboard/{document} {
+      allow read, write: if true;
+    }
+  }
+}
