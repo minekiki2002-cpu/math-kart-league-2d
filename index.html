@@ -344,7 +344,7 @@
     const TRACK = [[.50,.91],[.19,.82],[.14,.60],[.32,.47],[.20,.29],[.39,.16],[.62,.22],[.79,.12],[.88,.31],[.70,.43],[.86,.58],[.70,.80],[.50,.72],[.31,.80],[.50,.91]];
     const BOT_COLORS = ["#ef4e4e", "#39b96a", "#f5c84b"];
     const LANE_SLOTS = [-.68, 0, .68];
-    const VIEW_DISTANCE = 520;
+    const VIEW_DISTANCE = 520, playerZ = 55, segmentLength = 25;
 
     const state = {
       mode: "solo", studentId: "", playerId: makeId(), roomId: "", roomHost: false, firebaseReady: false, fb: null, unsubscribeRoom: null,
@@ -528,8 +528,8 @@
       startRace();
     }
     function startRace() {
-      Object.assign(state, { running: false, paused: false, finished: false, lane: 0, steer: 0, distance: 0, speed: 0, boost: 0, timeLeft: state.totalTime, score: 0, correct: 0, attempted: 0, objects: [], rivals: [] });
-      state.rivals = BOT_COLORS.map((color, i) => ({ id: `bot${i}`, name: ["紅車", "綠車", "黃車"][i], color, lane: [-.78, .48, .84][i], distance: 24 + i * 14, speed: 56 + i * 4, targetLane: [-.78, .48, .84][i], score: 0, correct: 0 }));
+      Object.assign(state, { running: false, paused: false, finished: false, lane: 0, laneIndex: 1, steer: 0, distance: 0, lastDistance: 0, speed: 0, boost: 0, timeLeft: state.totalTime, score: 0, correct: 0, attempted: 0, objects: [], rivals: [] });
+      state.rivals = BOT_COLORS.map((color, i) => ({ id: `bot${i}`, name: ["紅車", "綠車", "黃車"][i], color, lane: [-.68, 0, .68][i % 3], distance: 24 + i * 22, speed: 56 + i * 4, targetLane: [-.68, 0, .68][i % 3], score: 0, correct: 0 }));
       buildObjects();
       els.homeScreen.classList.remove("active");
       els.resultModal.classList.remove("active");
@@ -587,11 +587,15 @@
       if (state.timeLeft <= 0) return finishRace();
       const targetSpeed = state.boost > 0 ? 118 : 72;
       state.speed += (targetSpeed - state.speed) * Math.min(1, dt * 3.4);
+      state.lastDistance = state.distance;
       state.distance += state.speed * dt;
       state.boost = Math.max(0, state.boost - dt);
-      state.lane = clamp(state.lane + state.steer * dt * 1.85, -.92, .92);
+      
+      const targetLane = LANE_SLOTS[state.laneIndex];
+      state.lane += (targetLane - state.lane) * Math.min(1, dt * 11);
+      
       updateRivals(dt);
-      updateObjects();
+      updateObjects(dt);
       els.timeHud.textContent = Math.ceil(state.timeLeft);
       els.scoreHud.textContent = state.score;
       els.raceBanner.textContent = state.mode === "solo" ? "單人練習" : `房間 ${state.roomId || "----"}`;
@@ -613,13 +617,18 @@
         r.distance += r.speed * dt;
       });
     }
-    function updateObjects() {
+    function updateObjects(dt) {
       state.objects.forEach((obj) => {
         if (!obj.active) return;
-        const z = obj.distance - state.distance;
-        if (z < -28) obj.active = false;
-        if (z > 0 && z < 16) {
-          if (obj.type === "question" || Math.abs(obj.lane - state.lane) < .34) collectObject(obj);
+        const z_relative = obj.distance - (state.distance + playerZ);
+        if (z_relative < -15) {
+          obj.active = false;
+        } else if (z_relative <= 5 && z_relative >= -5) {
+          const isQuestion = obj.type === "question";
+          const inSameLane = isQuestion || Math.abs(obj.lane - state.lane) < 0.35;
+          if (inSameLane) {
+            collectObject(obj);
+          }
         }
       });
     }
@@ -706,28 +715,128 @@
       ctx.save();
       ctx.scale(dpr, dpr);
       drawScene(ctx, W, H, false);
-      drawObjects(ctx, W, H);
-      drawRivals(ctx, W, H);
-      drawStartGridIfNeeded(ctx, W, H);
-      drawKart(ctx, W / 2 + state.lane * W * .23, H - 104, 1.16, "#1599d4", state.steer * .12, true);
       ctx.restore();
       drawMini();
+    }
+    function drawSceneryItem(ctx, x, y, s, type) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      
+      if (type === "pine") {
+        ctx.fillStyle = "#783f04";
+        ctx.fillRect(-4, 0, 8, 20);
+        ctx.fillStyle = "#1b4d3e";
+        ctx.beginPath();
+        ctx.moveTo(0, -35);
+        ctx.lineTo(-20, -5);
+        ctx.lineTo(20, -5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#1e5631";
+        ctx.beginPath();
+        ctx.moveTo(0, -22);
+        ctx.lineTo(-16, 5);
+        ctx.lineTo(16, 5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (type === "cherry") {
+        ctx.fillStyle = "#5c4033";
+        ctx.fillRect(-3, 0, 6, 15);
+        ctx.fillStyle = "#ffb7c5";
+        ctx.beginPath();
+        ctx.arc(0, -15, 16, 0, Math.PI * 2);
+        ctx.arc(-10, -22, 12, 0, Math.PI * 2);
+        ctx.arc(10, -20, 12, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === "palm") {
+        ctx.fillStyle = "#8b5a2b";
+        ctx.beginPath();
+        ctx.moveTo(-3, 20);
+        ctx.quadraticCurveTo(-6, 0, -10, -15);
+        ctx.lineTo(-6, -15);
+        ctx.quadraticCurveTo(-2, 0, 3, 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#2d5a27";
+        for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
+          ctx.save();
+          ctx.translate(-8, -15);
+          ctx.rotate(angle);
+          ctx.beginPath();
+          ctx.ellipse(8, 0, 12, 3, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (type === "bush") {
+        ctx.fillStyle = "#3a5f0b";
+        ctx.beginPath();
+        ctx.arc(0, 10, 14, 0, Math.PI * 2);
+        ctx.arc(-8, 14, 10, 0, Math.PI * 2);
+        ctx.arc(8, 14, 10, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === "rock") {
+        ctx.fillStyle = "#78716c";
+        ctx.beginPath();
+        ctx.moveTo(-15, 20);
+        ctx.lineTo(-10, 5);
+        ctx.lineTo(5, 2);
+        ctx.lineTo(16, 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#a8a29e";
+        ctx.beginPath();
+        ctx.moveTo(-10, 5);
+        ctx.lineTo(5, 2);
+        ctx.lineTo(0, 12);
+        ctx.lineTo(-8, 14);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
     }
     function drawScene(ctx, W, H, preview) {
       ctx.fillStyle = "#c7f0ff";
       ctx.fillRect(0, 0, W, H * .36);
+      
       const grad = ctx.createLinearGradient(0, H * .32, 0, H);
       grad.addColorStop(0, "#65d880");
       grad.addColorStop(1, "#82dc76");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, H * .33, W, H);
-      drawScenery(ctx, W, H);
-      for (let i = 34; i >= 0; i -= 1) {
-        const z1 = i / 34 * VIEW_DISTANCE;
-        const z2 = (i + 1) / 34 * VIEW_DISTANCE;
+      ctx.fillRect(0, H * .32, W, H - H * .32);
+      
+      const maxSegs = 35;
+      const startSeg = Math.floor(state.distance / segmentLength);
+      
+      for (let i = maxSegs; i >= 0; i--) {
+        const segIndex = startSeg + i;
+        const z1 = i * segmentLength - (state.distance % segmentLength);
+        const z2 = (i + 1) * segmentLength - (state.distance % segmentLength);
+        
         const p1 = perspective(z1, W, H);
         const p2 = perspective(z2, W, H);
-        ctx.fillStyle = i % 2 ? "#f5da92" : "#fae7ad";
+        
+        const isLight = segIndex % 2 === 0;
+        
+        ctx.fillStyle = isLight ? "#84d979" : "#7acb6f";
+        
+        ctx.beginPath();
+        ctx.moveTo(0, p1.y);
+        ctx.lineTo(p1.center - p1.roadHalf, p1.y);
+        ctx.lineTo(p2.center - p2.roadHalf, p2.y);
+        ctx.lineTo(0, p2.y);
+        ctx.closePath();
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.moveTo(p1.center + p1.roadHalf, p1.y);
+        ctx.lineTo(W, p1.y);
+        ctx.lineTo(W, p2.y);
+        ctx.lineTo(p2.center + p2.roadHalf, p2.y);
+        ctx.closePath();
+        ctx.fill();
+        
+        ctx.fillStyle = isLight ? "#f6dfa1" : "#ebd08f";
         ctx.beginPath();
         ctx.moveTo(p1.center - p1.roadHalf, p1.y);
         ctx.lineTo(p1.center + p1.roadHalf, p1.y);
@@ -735,113 +844,203 @@
         ctx.lineTo(p2.center - p2.roadHalf, p2.y);
         ctx.closePath();
         ctx.fill();
-        drawRoadMarks(ctx, p1, p2, i);
+        
+        const curbWidth1 = Math.max(6, p1.roadHalf * .07);
+        const curbWidth2 = Math.max(3, p2.roadHalf * .07);
+        [["left", -1], ["right", 1]].forEach(([, side]) => {
+          ctx.fillStyle = isLight ? "#fff" : "#ff3b35";
+          ctx.beginPath();
+          ctx.moveTo(p1.center + side * p1.roadHalf, p1.y);
+          ctx.lineTo(p1.center + side * (p1.roadHalf + curbWidth1), p1.y);
+          ctx.lineTo(p2.center + side * (p2.roadHalf + curbWidth2), p2.y);
+          ctx.lineTo(p2.center + side * p2.roadHalf, p2.y);
+          ctx.closePath();
+          ctx.fill();
+        });
+        
+        if (isLight) {
+          ctx.fillStyle = "rgba(255,255,255,.7)";
+          [-0.33, 0.33].forEach((laneDiv) => {
+            const w1 = Math.max(1, 3 * p1.scale);
+            const w2 = Math.max(0.5, 2 * p2.scale);
+            ctx.beginPath();
+            ctx.moveTo(p1.center + laneDiv * p1.roadHalf - w1, p1.y);
+            ctx.lineTo(p1.center + laneDiv * p1.roadHalf + w1, p1.y);
+            ctx.lineTo(p2.center + laneDiv * p2.roadHalf + w2, p2.y);
+            ctx.lineTo(p2.center + laneDiv * p2.roadHalf - w2, p2.y);
+            ctx.closePath();
+            ctx.fill();
+          });
+        }
+        
+        const side = (segIndex % 2 === 0) ? -1 : 1;
+        const itemType = ["pine", "cherry", "palm", "bush", "rock", "pine"][segIndex % 6];
+        const offset = 45 * p1.scale;
+        const itemX = p1.center + side * (p1.roadHalf + offset);
+        if (z1 > 15) {
+          drawSceneryItem(ctx, itemX, p1.y, p1.scale * 1.1, itemType);
+        }
+        
+        if (!preview) {
+          const worldZ1 = segIndex * segmentLength;
+          const worldZ2 = worldZ1 + segmentLength;
+          const entities = [];
+          
+          const worldPlayerZ = state.distance + playerZ;
+          if (worldPlayerZ >= worldZ1 && worldPlayerZ < worldZ2) {
+            entities.push({
+              z: playerZ,
+              lane: state.lane,
+              draw: (pos) => {
+                const laneChangeSpeed = (LANE_SLOTS[state.laneIndex] - state.lane) * 12;
+                const tilt = laneChangeSpeed * 0.05;
+                const bounce = state.speed > 0 ? Math.sin(performance.now() * 0.045) * 1.5 : 0;
+                drawKart(ctx, pos.x, pos.y + bounce, pos.scale * 1.15, "#1599d4", tilt, true);
+              }
+            });
+          }
+          
+          const rivalsList = [...state.rivals];
+          Object.values(state.remotePlayers).forEach((p, idx) => {
+            if (p.id !== state.playerId) {
+              rivalsList.push({
+                name: p.name || "同學",
+                color: BOT_COLORS[idx % BOT_COLORS.length],
+                lane: p.lane || 0,
+                distance: p.progress || (state.distance + 120)
+              });
+            }
+          });
+          
+          rivalsList.forEach((r) => {
+            if (r.distance >= worldZ1 && r.distance < worldZ2) {
+              const z_rel = r.distance - state.distance;
+              if (z_rel >= 10) {
+                entities.push({
+                  z: z_rel,
+                  lane: r.lane,
+                  draw: (pos) => {
+                    drawKart(ctx, pos.x, pos.y - 24 * pos.scale, pos.scale * 0.85, r.color, 0, false);
+                    ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+                    ctx.font = `bold ${Math.max(8, Math.floor(11 * pos.scale))}px "Nunito", sans-serif`;
+                    ctx.textAlign = "center";
+                    const textWidth = ctx.measureText(r.name).width;
+                    roundRect(ctx, pos.x - textWidth/2 - 4, pos.y - 65 * pos.scale, textWidth + 8, 15 * pos.scale, 4);
+                    ctx.fill();
+                    ctx.fillStyle = "#fff";
+                    ctx.fillText(r.name, pos.x, pos.y - 57 * pos.scale);
+                  }
+                });
+              }
+            }
+          });
+          
+          state.objects.forEach((obj) => {
+            if (obj.active && obj.distance >= worldZ1 && obj.distance < worldZ2) {
+              const z_rel = obj.distance - state.distance;
+              if (z_rel >= 10) {
+                entities.push({
+                  z: z_rel,
+                  lane: obj.lane,
+                  draw: (pos) => {
+                    if (obj.type === "question") {
+                      drawQuestionGate(ctx, z_rel, W, H);
+                    } else {
+                      drawItem(ctx, pos.x, pos.y - 26 * pos.scale, pos.scale, obj.type);
+                    }
+                  }
+                });
+              }
+            }
+          });
+          
+          if (state.distance < 45) {
+            const gridStart = 26;
+            const gridEnd = 40;
+            if (gridStart >= worldZ1 && gridStart < worldZ2) {
+              entities.push({
+                z: gridStart - state.distance,
+                lane: 0,
+                draw: (pos) => {
+                  const zg1 = gridStart - state.distance;
+                  const zg2 = gridEnd - state.distance;
+                  const pg1 = perspective(zg1, W, H);
+                  const pg2 = perspective(zg2, W, H);
+                  
+                  ctx.beginPath();
+                  ctx.moveTo(pg1.center - pg1.roadHalf, pg1.y);
+                  ctx.lineTo(pg1.center + pg1.roadHalf, pg1.y);
+                  ctx.lineTo(pg2.center + pg2.roadHalf, pg2.y);
+                  ctx.lineTo(pg2.center - pg2.roadHalf, pg2.y);
+                  ctx.closePath();
+                  ctx.fillStyle = "#fff";
+                  ctx.fill();
+                  
+                  const cells = 12;
+                  for (let j = 0; j < cells; j += 1) {
+                    ctx.fillStyle = j % 2 ? "#222" : "#fff";
+                    const a = -1 + (j / cells) * 2;
+                    const b = -1 + ((j + 1) / cells) * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(pg1.center + a * pg1.roadHalf, pg1.y);
+                    ctx.lineTo(pg1.center + b * pg1.roadHalf, pg1.y);
+                    ctx.lineTo(pg2.center + b * pg2.roadHalf, pg2.y);
+                    ctx.lineTo(pg2.center + a * pg2.roadHalf, pg2.y);
+                    ctx.closePath();
+                    ctx.fill();
+                  }
+                }
+              });
+            }
+          }
+          
+          entities.sort((a, b) => b.z - a.z);
+          entities.forEach((ent) => {
+            const pos = screenFor(ent.z, ent.lane, W, H);
+            if (pos.visible) {
+              ent.draw(pos);
+            }
+          });
+        }
       }
-    }
-    function drawRoadMarks(ctx, p1, p2, i) {
-      const curbWidth1 = Math.max(8, p1.roadHalf * .07);
-      const curbWidth2 = Math.max(4, p2.roadHalf * .07);
-      [["left", -1], ["right", 1]].forEach(([, side]) => {
-        ctx.fillStyle = i % 2 ? "#fff" : "#ff3b35";
-        ctx.beginPath();
-        ctx.moveTo(p1.center + side * p1.roadHalf, p1.y);
-        ctx.lineTo(p1.center + side * (p1.roadHalf + curbWidth1), p1.y);
-        ctx.lineTo(p2.center + side * (p2.roadHalf + curbWidth2), p2.y);
-        ctx.lineTo(p2.center + side * p2.roadHalf, p2.y);
-        ctx.closePath();
-        ctx.fill();
-      });
-      if (i % 2 === 0) {
-        ctx.fillStyle = "rgba(255,255,255,.88)";
-        ctx.beginPath();
-        ctx.moveTo(p1.center - 5 * p1.scale, p1.y);
-        ctx.lineTo(p1.center + 5 * p1.scale, p1.y);
-        ctx.lineTo(p2.center + 3 * p2.scale, p2.y);
-        ctx.lineTo(p2.center - 3 * p2.scale, p2.y);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-    function drawScenery(ctx, W, H) {
-      for (let i = 0; i < 12; i += 1) {
-        const z = 60 + i * 42;
-        const p = perspective(z, W, H);
-        const side = i % 2 ? -1 : 1;
-        const x = p.center + side * (p.roadHalf + 52 + (i % 3) * 34);
-        drawTree(ctx, x, p.y + 12 * p.scale, .45 + p.scale * .7);
-      }
-    }
-    function drawTree(ctx, x, y, s) {
-      ctx.fillStyle = "#9b5b28";
-      ctx.fillRect(x - 5 * s, y + 18 * s, 10 * s, 18 * s);
-      ctx.fillStyle = "#2fab4b";
-      ctx.beginPath();
-      ctx.moveTo(x, y - 28 * s);
-      ctx.lineTo(x - 25 * s, y + 25 * s);
-      ctx.lineTo(x + 25 * s, y + 25 * s);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,.12)";
-      ctx.beginPath();
-      ctx.moveTo(x, y - 26 * s);
-      ctx.lineTo(x - 5 * s, y + 20 * s);
-      ctx.lineTo(x - 25 * s, y + 25 * s);
-      ctx.closePath();
-      ctx.fill();
-    }
-    function drawStartGridIfNeeded(ctx, W, H) {
-      if (state.distance > 35) return;
-      const p1 = perspective(26 - state.distance, W, H);
-      const p2 = perspective(40 - state.distance, W, H);
-      ctx.beginPath();
-      ctx.moveTo(p1.center - p1.roadHalf, p1.y);
-      ctx.lineTo(p1.center + p1.roadHalf, p1.y);
-      ctx.lineTo(p2.center + p2.roadHalf, p2.y);
-      ctx.lineTo(p2.center - p2.roadHalf, p2.y);
-      ctx.closePath();
-      ctx.fillStyle = "#fff";
-      ctx.fill();
-      const cells = 12;
-      for (let i = 0; i < cells; i += 1) {
-        ctx.fillStyle = i % 2 ? "#222" : "#fff";
-        const a = -1 + (i / cells) * 2;
-        const b = -1 + ((i + 1) / cells) * 2;
-        ctx.beginPath();
-        ctx.moveTo(p1.center + a * p1.roadHalf, p1.y);
-        ctx.lineTo(p1.center + b * p1.roadHalf, p1.y);
-        ctx.lineTo(p2.center + b * p2.roadHalf, p2.y);
-        ctx.lineTo(p2.center + a * p2.roadHalf, p2.y);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-    function drawObjects(ctx, W, H) {
-      state.objects.forEach((obj) => {
-        if (!obj.active) return;
-        const z = obj.distance - state.distance;
-        const pos = screenFor(z, obj.lane, W, H);
-        if (!pos.visible || z < 18) return;
-        if (obj.type === "question") drawQuestionGate(ctx, z, W, H);
-        else drawItem(ctx, pos.x, pos.y - 26 * pos.scale, pos.scale, obj.type);
-      });
     }
     function drawQuestionGate(ctx, z, W, H) {
-      [-.74, -.37, 0, .37, .74].forEach((lane) => {
-        const pos = screenFor(z, lane, W, H);
-        drawItem(ctx, pos.x, pos.y - 30 * pos.scale, pos.scale * .86, "question");
-      });
-    }
-    function drawRivals(ctx, W, H) {
-      const rivals = [...state.rivals];
-      Object.values(state.remotePlayers).forEach((p, i) => {
-        if (p.id !== state.playerId) rivals.push({ name: p.name || "同學", color: BOT_COLORS[i % BOT_COLORS.length], lane: p.lane || 0, distance: p.progress || state.distance + 120 });
-      });
-      rivals.sort((a, b) => b.distance - a.distance).forEach((r) => {
-        const z = r.distance - state.distance;
-        const pos = screenFor(z, r.lane, W, H);
-        if (!pos.visible || z < 10) return;
-        drawKart(ctx, pos.x, pos.y - 24 * pos.scale, pos.scale * .72, r.color, 0, false);
-      });
+      const scale = perspective(z, W, H).scale;
+      const posLeft = screenFor(z, -0.82, W, H);
+      const posRight = screenFor(z, 0.82, W, H);
+      
+      const pillarHeight = 70 * scale;
+      const bannerHeight = 35 * scale;
+      
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(posLeft.x - 4 * scale, posLeft.y - pillarHeight, 8 * scale, pillarHeight);
+      ctx.fillRect(posRight.x - 4 * scale, posRight.y - pillarHeight, 8 * scale, pillarHeight);
+      
+      ctx.fillStyle = "#f5c84b";
+      for (let offset = 10; offset < 60; offset += 15) {
+        ctx.fillRect(posLeft.x - 4 * scale, posLeft.y - offset * scale, 8 * scale, 5 * scale);
+        ctx.fillRect(posRight.x - 4 * scale, posRight.y - offset * scale, 8 * scale, 5 * scale);
+      }
+      
+      const bannerY = posLeft.y - pillarHeight;
+      const grad = ctx.createLinearGradient(posLeft.x, 0, posRight.x, 0);
+      grad.addColorStop(0, "#ff7e40");
+      grad.addColorStop(0.5, "#ff9d37");
+      grad.addColorStop(1, "#ff7e40");
+      
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 3 * scale;
+      
+      roundRect(ctx, posLeft.x, bannerY, posRight.x - posLeft.x, bannerHeight, 8 * scale);
+      ctx.fill();
+      ctx.stroke();
+      
+      ctx.fillStyle = "#fff";
+      ctx.font = `bold ${Math.max(12, Math.floor(22 * scale))}px "Nunito", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("❓ 數學挑戰 ❓", (posLeft.x + posRight.x) / 2, bannerY + bannerHeight / 2);
     }
     function drawKart(ctx, x, y, s, color, tilt, player) {
       ctx.save();
@@ -870,6 +1069,18 @@
         ctx.strokeStyle = "#fff";
         ctx.lineWidth = 5 * s;
         ctx.stroke();
+        
+        if (state.boost > 0) {
+          ctx.fillStyle = Math.random() < 0.5 ? "#ef4e4e" : "#f5c84b";
+          [-34, 34].forEach((wx) => {
+            ctx.beginPath();
+            ctx.moveTo(wx * s - 8 * s, 41 * s);
+            ctx.lineTo(wx * s + 8 * s, 41 * s);
+            ctx.lineTo(wx * s + (Math.random() * 16 - 8) * s, 41 * s + (Math.random() * 30 + 15) * s);
+            ctx.closePath();
+            ctx.fill();
+          });
+        }
       }
       ctx.restore();
     }
@@ -919,17 +1130,6 @@
         ctx.strokeStyle = "#fff";
         ctx.lineWidth = 4;
         ctx.stroke();
-      }
-      if (type === "question") {
-        ctx.fillStyle = "#ff9d37";
-        roundRect(ctx, -25, -25, 50, 50, 8);
-        ctx.fill();
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 5;
-        ctx.stroke();
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 34px sans-serif";
-        ctx.fillText("?", 0, 4);
       }
       ctx.restore();
     }
@@ -993,7 +1193,8 @@
       const savedDistance = state.distance;
       state.distance = performance.now() * .03;
       drawScene(ctx, W, H, true);
-      drawKart(ctx, W * .5, H - 62, .72, "#1599d4", 0, true);
+      const previewPlayerPos = screenFor(playerZ, 0, W, H);
+      drawKart(ctx, previewPlayerPos.x, previewPlayerPos.y, previewPlayerPos.scale * 1.15, "#1599d4", 0, true);
       state.distance = savedDistance;
       ctx.restore();
       requestAnimationFrame(drawHero);
@@ -1022,21 +1223,27 @@
         if (e.key === "Enter") { e.preventDefault(); submitAnswer(); }
         return;
       }
-      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") state.steer = -1;
-      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") state.steer = 1;
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+        if (state.laneIndex === undefined) state.laneIndex = 1;
+        if (state.laneIndex > 0) state.laneIndex--;
+      }
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+        if (state.laneIndex === undefined) state.laneIndex = 1;
+        if (state.laneIndex < 2) state.laneIndex++;
+      }
     }, true);
-    window.addEventListener("keyup", (e) => {
-      if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && state.steer < 0) state.steer = 0;
-      if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && state.steer > 0) state.steer = 0;
+
+    els.leftBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (state.laneIndex === undefined) state.laneIndex = 1;
+      if (state.laneIndex > 0) state.laneIndex--;
     });
-    function hold(btn, val) {
-      btn.addEventListener("pointerdown", (e) => { e.preventDefault(); state.steer = val; });
-      btn.addEventListener("pointerup", () => state.steer = 0);
-      btn.addEventListener("pointerleave", () => state.steer = 0);
-      btn.addEventListener("pointercancel", () => state.steer = 0);
-    }
-    hold(els.leftBtn, -1);
-    hold(els.rightBtn, 1);
+    els.rightBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (state.laneIndex === undefined) state.laneIndex = 1;
+      if (state.laneIndex < 2) state.laneIndex++;
+    });
+
     els.backHome.addEventListener("click", () => { els.gameScreen.classList.remove("active"); els.homeScreen.classList.add("active"); els.resultModal.classList.remove("active"); });
     els.again.addEventListener("click", startRace);
 
