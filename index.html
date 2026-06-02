@@ -297,12 +297,12 @@
 
   <script>
     const FIREBASE_CONFIG = window.MATH_KART_FIREBASE_CONFIG || {
-      apiKey: "AIzaSyDsM7tpHnpn1qwaEbtot0OcDemKbESE1Wg",
-      authDomain: "math-kart-league.firebaseapp.com",
-      projectId: "math-kart-league",
-      storageBucket: "math-kart-league.firebasestorage.app",
-      messagingSenderId: "810132185812",
-      appId: "1:810132185812:web:cb0867313eb59ce55b5141"
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
     };
     const FIREBASE_COLLECTION = "mathKartLeaderboard";
     const ROOM_COLLECTION = "mathKartRooms";
@@ -343,12 +343,6 @@
     function roomCode() { return Math.random().toString(36).slice(2, 6).toUpperCase(); }
     function escapeHTML(str) { return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
     function isFirebaseConfigured() { return Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.appId); }
-    function withTimeout(promise, message, ms = 8000) {
-      return Promise.race([
-        promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))
-      ]);
-    }
 
     async function getFirebase() {
       if (!isFirebaseConfigured()) return null;
@@ -458,26 +452,14 @@
       }
       const { db, doc, setDoc, onSnapshot } = fb;
       const roomRef = doc(db, ROOM_COLLECTION, state.roomId);
-      try {
-        els.roomHint.textContent = "正在連線 Firebase 房間...";
-        await withTimeout(setDoc(roomRef, { updatedAt: Date.now(), host: state.roomHost ? state.playerId : undefined, players: { [state.playerId]: player }, settings: roomSettings() }, { merge: true }), "Firebase room write timeout");
-        els.roomHint.textContent = "Firebase 房間已建立，可用房間代碼讓其他 iPad 加入。";
-        if (state.unsubscribeRoom) state.unsubscribeRoom();
-        state.unsubscribeRoom = onSnapshot(roomRef, (snap) => {
-          const data = snap.data() || {};
-          state.remotePlayers = data.players || {};
-          renderRoomMembers();
-        }, () => {
-          state.remotePlayers = { [state.playerId]: player };
-          els.roomHint.textContent = "Firebase 讀取被擋，請確認 Firestore 規則已開啟。";
-          renderRoomMembers();
-        });
-        if (joining) toast("已進入房間");
-      } catch (error) {
-        state.remotePlayers = { [state.playerId]: player };
-        els.roomHint.textContent = "Firebase 寫入被擋，請到 Firestore Rules 開啟 mathKartRooms 與 mathKartLeaderboard。";
+      await setDoc(roomRef, { updatedAt: Date.now(), host: state.roomHost ? state.playerId : undefined, players: { [state.playerId]: player }, settings: roomSettings() }, { merge: true });
+      if (state.unsubscribeRoom) state.unsubscribeRoom();
+      state.unsubscribeRoom = onSnapshot(roomRef, (snap) => {
+        const data = snap.data() || {};
+        state.remotePlayers = data.players || {};
         renderRoomMembers();
-      }
+      });
+      if (joining) toast("已進入房間");
     }
     async function publishPlayer() {
       if (!(state.mode === "create" || state.mode === "join") || !state.roomId) return;
