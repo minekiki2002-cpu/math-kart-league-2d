@@ -4,155 +4,127 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Math Kart League</title>
-  <!-- Three.js CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     :root {
-      --sky: #c7f0ff;
-      --grass: #84d979;
-      --road: #f6dfa1;
-      --road-edge: #ff3b35;
-      --ink: #253047;
-      --muted: #6a7487;
-      --blue: #1599d4;
-      --green: #39b96a;
-      --red: #ef4e4e;
-      --yellow: #f5c84b;
-      --purple: #8a74ff;
-      --panel: rgba(255,255,255,.96);
-      --shadow: 0 18px 46px rgba(36,48,71,.18);
+      --sky: #bfefff;
+      --mint: #dff8e8;
+      --grass: #8bdc7f;
+      --track: #f8df9c;
+      --track-dark: #d3ac64;
+      --ink: #243047;
+      --muted: #69758a;
+      --blue: #2799dc;
+      --green: #3ebf6a;
+      --yellow: #f7c948;
+      --red: #f05b5b;
+      --purple: #9a7cff;
+      --white: rgba(255,255,255,.94);
+      --shadow: 0 18px 45px rgba(39, 62, 92, .18);
+      --radius: 18px;
       --font: "Nunito", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; font-family: var(--font); color: var(--ink); background: var(--sky); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; font-family: var(--font); color: var(--ink); background: linear-gradient(#bfefff, #eafbf5); }
     button, input { font: inherit; }
     button { border: 0; cursor: pointer; color: inherit; }
-    input { border: 0; outline: none; }
+    input { border: 0; outline: none; user-select: text; }
 
-    .app { position: fixed; inset: 0; background: linear-gradient(#c7f0ff, #effcf2); overflow: hidden; }
+    .app { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(circle at 20% 12%, rgba(255,255,255,.95), transparent 24%), linear-gradient(180deg, #bfefff 0%, #e9fbf4 55%, #d8f4d0 100%); }
     .screen { position: absolute; inset: 0; display: none; }
     .screen.active { display: block; }
 
-    .home { overflow: auto; padding: clamp(14px, 3vw, 30px); }
+    .home {
+      overflow: auto;
+      padding: clamp(14px, 3vw, 30px);
+    }
     .home-shell {
       width: min(1120px, 100%);
       min-height: calc(100vh - 60px);
       margin: 0 auto;
       display: grid;
-      grid-template-columns: minmax(320px, .95fr) minmax(360px, 1.05fr);
+      grid-template-columns: minmax(330px, .9fr) minmax(360px, 1.1fr);
       gap: 18px;
       align-items: stretch;
     }
-    .hero, .setup-card {
-      background: var(--panel);
+    .hero, .setup-card, .panel {
+      background: var(--white);
       border: 2px solid rgba(255,255,255,.9);
-      border-radius: 18px;
+      border-radius: var(--radius);
       box-shadow: var(--shadow);
-      overflow: hidden;
     }
-    .hero { display: grid; grid-template-rows: auto 1fr; gap: 18px; padding: 26px; min-height: 620px; }
-    .brand { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 1000; }
-    .brand-mark { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(#fff, #dff6ff); box-shadow: inset 0 -5px 0 rgba(21,153,212,.16); }
+    .hero { position: relative; overflow: hidden; padding: 28px; display: grid; align-content: space-between; min-height: 620px; }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 70% 10%, rgba(255,255,255,.78), transparent 18%),
+        linear-gradient(140deg, transparent 0 34%, rgba(39,153,220,.12) 35% 36%, transparent 37%),
+        linear-gradient(25deg, transparent 0 48%, rgba(62,191,106,.12) 49% 50%, transparent 51%);
+      pointer-events: none;
+    }
+    .hero > * { position: relative; z-index: 1; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 1000; letter-spacing: 0; }
+    .brand-mark { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; background: linear-gradient(135deg, #fff, #dff4ff); box-shadow: inset 0 -5px 0 rgba(39,153,220,.16); }
     .brand-mark svg { width: 42px; height: 42px; }
-    h1 { margin: 18px 0 10px; font-size: clamp(40px, 7vw, 72px); line-height: .95; letter-spacing: 0; }
-    .subtitle { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.65; font-weight: 800; }
-    .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
-    .guide {
-      min-height: 96px;
-      border-radius: 14px;
-      padding: 14px;
-      background: #f5fbff;
-      border: 2px solid #e1eef8;
-      display: grid;
-      align-content: center;
-      gap: 4px;
-      font-weight: 1000;
-    }
-    .guide span { color: var(--muted); font-size: 13px; line-height: 1.35; font-weight: 800; }
-    .hero-track { min-height: 230px; border-radius: 18px; overflow: hidden; border: 4px solid #fff; background: var(--grass); }
+    h1 { margin: 18px 0 10px; font-size: clamp(38px, 7vw, 74px); line-height: .95; letter-spacing: 0; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 18px; line-height: 1.65; font-weight: 800; }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
+    .mode-card { min-height: 116px; border-radius: 16px; padding: 16px; background: #f7fbff; border: 2px solid #e1edf7; display: grid; align-content: center; gap: 8px; text-align: left; }
+    .mode-card.active { border-color: var(--blue); background: linear-gradient(180deg, #eef9ff, #fff); box-shadow: inset 0 -5px 0 rgba(39,153,220,.12); }
+    .mode-card strong { font-size: 19px; }
+    .mode-card span { color: var(--muted); font-size: 14px; line-height: 1.35; font-weight: 800; }
+    .hero-track { height: 260px; border-radius: 22px; overflow: hidden; position: relative; background: #94db7b; border: 4px solid #fff; }
     .hero-track canvas { width: 100%; height: 100%; display: block; }
 
     .setup-card { padding: 24px; min-height: 620px; display: grid; gap: 16px; align-content: start; }
-    .top-actions { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
-    .pill { min-height: 38px; padding: 8px 13px; border-radius: 999px; background: #f2f7fb; color: var(--muted); font-size: 14px; font-weight: 1000; }
-    .firebase-status.ready { background: #e8f9ef; color: #187947; }
-    .section-title { margin: 0 0 8px; font-size: 16px; font-weight: 1000; }
+    .top-actions { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+    .pill { min-height: 38px; padding: 8px 13px; border-radius: 999px; background: #f3f7fb; color: var(--muted); font-weight: 900; font-size: 14px; }
+    .firebase-status.ready { color: #187947; background: #e9f9ef; }
+    .firebase-status.local { color: #875c00; background: #fff5db; }
+    .section-title { margin: 0 0 9px; font-size: 16px; font-weight: 1000; text-align: left; }
     .field { display: grid; gap: 8px; }
-    .name-input, .room-input {
-      width: 100%;
-      height: 54px;
-      padding: 0 14px;
-      border-radius: 14px;
-      background: #f7fafc;
-      border: 2px solid #e0ebf4;
-      color: var(--ink);
-      font-size: 18px;
-      font-weight: 1000;
-    }
+    .name-input, .room-input { width: 100%; height: 54px; padding: 0 14px; border-radius: 14px; background: #f6f9fc; border: 2px solid #e1edf7; font-size: 18px; font-weight: 900; color: var(--ink); }
     .choice-row { display: flex; flex-wrap: wrap; gap: 9px; }
-    .chip {
-      min-height: 44px;
-      padding: 0 15px;
-      border-radius: 14px;
-      background: #f4f8fb;
-      border: 2px solid #e0ebf4;
-      color: #4d5a6d;
-      font-weight: 1000;
-    }
-    .chip.active { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: inset 0 -4px 0 rgba(0,0,0,.13); }
-    .mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
-    .room-panel { display: none; gap: 10px; padding: 14px; border-radius: 16px; background: #f7fbff; border: 2px solid #e1edf7; }
-    .room-panel.active { display: grid; }
-    .room-code { font-size: 30px; color: var(--blue); font-weight: 1000; letter-spacing: 4px; }
+    .chip { min-height: 44px; padding: 0 15px; border-radius: 14px; background: #f4f8fb; border: 2px solid #e0ebf4; font-weight: 1000; color: #4a5568; }
+    .chip.active { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: inset 0 -4px 0 rgba(0,0,0,.12); }
+    .character-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .character { min-height: 94px; padding: 8px; border-radius: 16px; border: 2px solid #e0ebf4; background: #f7fbff; display: grid; place-items: center; gap: 6px; font-weight: 1000; }
+    .character.active { border-color: var(--blue); background: #eef9ff; }
+    .avatar { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; font-size: 26px; background: #fff; box-shadow: inset 0 -4px 0 rgba(0,0,0,.08); }
     .room-line { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
-    .room-members { display: grid; gap: 6px; }
-    .member { padding: 8px 10px; border-radius: 12px; background: #fff; display: flex; justify-content: space-between; align-items: center; font-weight: 900; }
-    .hint { color: var(--muted); font-size: 13px; line-height: 1.45; font-weight: 800; }
-    .primary, .secondary {
-      min-height: 54px;
-      border-radius: 15px;
-      padding: 0 18px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      font-size: 18px;
-      font-weight: 1000;
-    }
-    .primary { color: #fff; background: linear-gradient(#46ce7b, #2eb866); box-shadow: 0 6px 0 #20924a; }
-    .primary:active { transform: translateY(4px); box-shadow: 0 2px 0 #20924a; }
+    .primary, .secondary { min-height: 56px; border-radius: 16px; padding: 0 18px; font-size: 18px; font-weight: 1000; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .primary { background: linear-gradient(180deg, #42c977, #2fb866); color: #fff; box-shadow: 0 6px 0 #20914a; }
+    .primary:active { transform: translateY(4px); box-shadow: 0 2px 0 #20914a; }
     .secondary { background: #eef4f8; color: var(--ink); }
     .button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .room-panel { display: none; padding: 14px; background: #f7fbff; border-radius: 16px; border: 2px solid #e1edf7; }
+    .room-panel.active { display: grid; gap: 10px; }
+    .room-code { font-size: 30px; font-weight: 1000; color: var(--blue); letter-spacing: 4px; }
+    .room-members { display: grid; gap: 6px; }
+    .member { padding: 8px 10px; border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: space-between; font-weight: 900; }
+    .hint { color: var(--muted); font-size: 13px; line-height: 1.45; font-weight: 800; }
 
-    .game { background: #84d979; }
+    .game { background: #95dc82; }
     #gameCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-    .hud { position: absolute; top: 12px; left: 12px; right: 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; pointer-events: none; }
+    .hud { position: absolute; inset: 12px 12px auto 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; pointer-events: none; }
     .hud-stack { display: grid; gap: 8px; }
-    .hud-box { min-width: 96px; min-height: 52px; padding: 8px 14px; border-radius: 16px; background: rgba(255,255,255,.94); border: 2px solid #fff; box-shadow: 0 8px 22px rgba(0,0,0,.13); display: flex; justify-content: center; align-items: center; gap: 8px; color: var(--red); font-size: 24px; font-weight: 1000; }
-    .race-banner { justify-self: center; min-height: 46px; padding: 9px 18px; border-radius: 999px; background: rgba(255,255,255,.9); border: 2px solid #fff; box-shadow: 0 8px 22px rgba(0,0,0,.12); font-weight: 1000; text-align: center; }
-    .mini { width: 132px; height: 132px; border-radius: 16px; overflow: hidden; border: 3px solid #fff; background: rgba(0,0,0,.34); box-shadow: 0 8px 22px rgba(0,0,0,.18); }
+    .hud-box { min-width: 96px; min-height: 52px; padding: 8px 14px; border-radius: 16px; background: rgba(255,255,255,.94); border: 2px solid #fff; box-shadow: 0 8px 22px rgba(0,0,0,.13); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 24px; font-weight: 1000; color: var(--red); }
+    .race-banner { justify-self: center; min-height: 46px; padding: 9px 18px; border-radius: 999px; background: rgba(255,255,255,.9); border: 2px solid #fff; box-shadow: 0 8px 22px rgba(0,0,0,.12); font-weight: 1000; color: var(--ink); text-align: center; }
+    .mini { width: 132px; height: 132px; border-radius: 16px; overflow: hidden; background: rgba(0,0,0,.35); border: 3px solid #fff; box-shadow: 0 8px 22px rgba(0,0,0,.18); }
     #miniCanvas { width: 100%; height: 100%; display: block; }
     .controls { position: absolute; left: 18px; right: 18px; bottom: 18px; display: flex; justify-content: space-between; pointer-events: none; }
-    .ctrl { width: 92px; height: 92px; border-radius: 50%; background: rgba(255,255,255,.83); border: 4px solid #fff; box-shadow: 0 8px 20px rgba(0,0,0,.2); display: grid; place-items: center; pointer-events: auto; }
+    .ctrl { width: 92px; height: 92px; border-radius: 50%; background: rgba(255,255,255,.82); border: 4px solid #fff; box-shadow: 0 8px 20px rgba(0,0,0,.2); display: grid; place-items: center; pointer-events: auto; }
     .ctrl svg { width: 44px; height: 44px; fill: var(--blue); }
     .countdown { position: absolute; inset: 0; display: none; place-items: center; color: #fff; text-shadow: 0 5px 0 rgba(36,48,71,.55); font-size: clamp(72px, 18vw, 190px); font-weight: 1000; pointer-events: none; }
     .countdown.active { display: grid; }
-    .toast { position: absolute; left: 50%; bottom: 126px; transform: translateX(-50%); min-width: 180px; padding: 12px 18px; border-radius: 999px; background: rgba(36,48,71,.88); color: #fff; font-weight: 1000; text-align: center; opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; }
-    .toast.show { opacity: 1; transform: translate(-50%, -8px); }
 
     .question-modal, .result-modal, .leader-modal {
-      position: absolute;
-      inset: 0;
-      z-index: 50;
-      display: none;
-      place-items: center;
-      padding: 18px;
-      background: rgba(199,240,255,.74);
-      backdrop-filter: blur(7px);
+      position: absolute; inset: 0; z-index: 50; display: none; place-items: center; padding: 18px; background: rgba(191,239,255,.72); backdrop-filter: blur(7px);
     }
     .question-modal.active, .result-modal.active, .leader-modal.active { display: grid; }
-    .question-card, .result-card { width: min(570px, 100%); max-height: 94vh; overflow: auto; padding: 22px; border-radius: 22px; background: #fff; border: 4px solid var(--blue); box-shadow: var(--shadow); text-align: center; }
+    .question-card, .result-card { width: min(560px, 100%); max-height: 94vh; overflow: auto; padding: 22px; border-radius: 22px; background: #fff; border: 4px solid var(--blue); box-shadow: var(--shadow); text-align: center; }
     .problem { padding: 18px; border: 4px dashed #ff9d37; border-radius: 18px; background: #fff7e6; font-size: clamp(34px, 6vw, 52px); font-weight: 1000; line-height: 1.55; }
     .answer-row { margin: 14px 0; display: flex; justify-content: center; align-items: center; gap: 10px; }
     .answer { width: 190px; height: 62px; border-radius: 16px; border: 3px solid var(--ink); background: #fff; color: var(--blue); text-align: center; font-size: 36px; font-weight: 1000; }
@@ -163,12 +135,17 @@
     .leader-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
     .leader-table th, .leader-table td { padding: 9px; border-bottom: 2px solid #edf2f7; font-weight: 900; text-align: center; }
     .leader-table td:nth-child(2), .leader-table th:nth-child(2) { text-align: left; }
+    .toast { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); min-width: 180px; padding: 12px 18px; border-radius: 999px; background: rgba(36,48,71,.86); color: #fff; font-weight: 1000; text-align: center; opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translate(-50%, -8px); }
 
     @media (max-width: 860px) {
       .home-shell { grid-template-columns: 1fr; }
-      .hero, .setup-card { min-height: auto; }
-      .guide-grid, .button-row, .mode-row { grid-template-columns: 1fr; }
+      .hero { min-height: auto; }
       .hero-track { height: 190px; }
+      .setup-card { min-height: auto; }
+      .mode-grid, .button-row { grid-template-columns: 1fr; }
+      .character-grid { grid-template-columns: repeat(2, 1fr); }
+      .hud { grid-template-columns: auto 1fr auto; }
       .mini { width: 112px; height: 112px; }
       .ctrl { width: 84px; height: 84px; }
     }
@@ -182,17 +159,17 @@
           <div>
             <div class="brand">
               <div class="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 64 64"><path fill="#1599d4" d="M12 39h38l4 7v7H11v-7z"/><path fill="#243047" d="M14 51a7 7 0 1 0 14 0 7 7 0 0 0-14 0m25 0a7 7 0 1 0 14 0 7 7 0 0 0-14 0"/><path fill="#fff" d="M21 31h20l7 8H14z"/><path fill="#f5c84b" d="M43 20l8 5-8 5z"/></svg>
+                <svg viewBox="0 0 64 64"><path fill="#2799dc" d="M12 39h38l4 7v7H11v-7z"/><path fill="#243047" d="M14 51a7 7 0 1 0 14 0 7 7 0 0 0-14 0m25 0a7 7 0 1 0 14 0 7 7 0 0 0-14 0"/><path fill="#fff" d="M21 31h20l7 8H14z"/><path fill="#f7c948" d="M43 20l8 5-8 5z"/></svg>
               </div>
               <span>Math Kart League</span>
             </div>
-            <h1>數學卡丁車<br>練習賽</h1>
-            <p class="subtitle">穩定追尾視角，藍色車就是玩家。用左右鍵或下方按鈕換車道，撞到問號閘門會暫停並答題。</p>
-            <div class="guide-grid">
-              <div class="guide">左右移動<span>鍵盤 ← → 或 A / D，也可以按畫面下方按鈕。</span></div>
-              <div class="guide">必答閘門<span>問號方塊橫跨賽道，撞到後車會暫停，答完再繼續。</span></div>
-              <div class="guide">道具獎勵<span>金幣加分、時鐘加秒、閃電加速。</span></div>
-              <div class="guide">排行榜<span>輸入班級座號，完成後紀錄分數與答對題數。</span></div>
+            <h1>數學卡丁車<br>線上競速</h1>
+            <p class="subtitle">單人練習或最多 4 人房間。每位學生用自己的 iPad 操作，畫面只顯示自己的賽車視角與對手車位置。</p>
+            <div class="mode-grid">
+              <button class="mode-card active" data-mode="solo"><strong>單人練習</strong><span>計時答題、收集金幣、上排行榜。</span></button>
+              <button class="mode-card" data-mode="create"><strong>建立房間</strong><span>老師或學生建立代碼，最多 4 人加入。</span></button>
+              <button class="mode-card" data-mode="join"><strong>加入房間</strong><span>輸入房間代碼後一起開跑。</span></button>
+              <button class="mode-card" data-mode="leaderboard"><strong>排行榜</strong><span>查看本機或 Firebase 雲端成績。</span></button>
             </div>
           </div>
           <div class="hero-track"><canvas id="heroCanvas"></canvas></div>
@@ -204,15 +181,16 @@
             <button class="secondary" id="openLeaderboard">排行榜</button>
           </div>
           <div class="field">
-            <div class="section-title">班級座號</div>
-            <input class="name-input" id="studentId" maxlength="12" placeholder="例如：40312">
+            <div class="section-title">車手名稱</div>
+            <input class="name-input" id="playerName" maxlength="14" placeholder="輸入學生姓名">
           </div>
           <div class="field">
-            <div class="section-title">遊戲模式</div>
-            <div class="mode-row">
-              <button class="chip active" data-mode="solo">單人</button>
-              <button class="chip" data-mode="create">建立房間</button>
-              <button class="chip" data-mode="join">加入房間</button>
+            <div class="section-title">角色設定</div>
+            <div class="character-grid" id="characterGrid">
+              <button class="character active" data-character="momo" data-color="#2799dc"><span class="avatar">も</span><span>藍莓</span></button>
+              <button class="character" data-character="hana" data-color="#f05b5b"><span class="avatar">花</span><span>小花</span></button>
+              <button class="character" data-character="sora" data-color="#3ebf6a"><span class="avatar">空</span><span>綠空</span></button>
+              <button class="character" data-character="kira" data-color="#f7c948"><span class="avatar">星</span><span>星星</span></button>
             </div>
           </div>
           <div class="field">
@@ -249,7 +227,7 @@
               <button class="secondary" id="joinRoom">加入</button>
             </div>
             <div class="room-members" id="roomMembers"></div>
-            <div class="hint" id="roomHint">Firebase 規則未開啟時會顯示本機預覽。</div>
+            <div class="hint" id="roomHint">Firebase 未設定時，房間會以本機模擬模式運作。</div>
           </div>
           <div class="button-row">
             <button class="secondary" id="createRoom">建立房間</button>
@@ -309,7 +287,7 @@
       <div class="result-card">
         <h2>排行榜</h2>
         <table class="leader-table">
-          <thead><tr><th>名次</th><th>班級座號</th><th>模式</th><th>分數</th></tr></thead>
+          <thead><tr><th>名次</th><th>車手</th><th>模式</th><th>分數</th></tr></thead>
           <tbody id="leaderRows"></tbody>
         </table>
         <button class="primary" id="closeLeader">關閉</button>
@@ -333,93 +311,44 @@
     const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 
     const els = {
-      homeScreen: $("#homeScreen"), gameScreen: $("#gameScreen"), heroCanvas: $("#heroCanvas"), gameCanvas: $("#gameCanvas"), miniCanvas: $("#miniCanvas"),
-      studentId: $("#studentId"), firebaseStatus: $("#firebaseStatus"), roomPanel: $("#roomPanel"), roomCode: $("#roomCode"), joinCode: $("#joinCode"), roomMembers: $("#roomMembers"), roomHint: $("#roomHint"),
-      createRoom: $("#createRoom"), joinRoom: $("#joinRoom"), startGame: $("#startGame"), openLeaderboard: $("#openLeaderboard"), leaderModal: $("#leaderModal"), leaderRows: $("#leaderRows"), closeLeader: $("#closeLeader"),
+      homeScreen: $("#homeScreen"), gameScreen: $("#gameScreen"),
+      heroCanvas: $("#heroCanvas"), gameCanvas: $("#gameCanvas"), miniCanvas: $("#miniCanvas"),
+      playerName: $("#playerName"), firebaseStatus: $("#firebaseStatus"),
+      roomPanel: $("#roomPanel"), roomCode: $("#roomCode"), joinCode: $("#joinCode"), roomMembers: $("#roomMembers"), roomHint: $("#roomHint"),
+      createRoom: $("#createRoom"), joinRoom: $("#joinRoom"), startGame: $("#startGame"),
+      openLeaderboard: $("#openLeaderboard"), leaderModal: $("#leaderModal"), leaderRows: $("#leaderRows"), closeLeader: $("#closeLeader"),
       timeHud: $("#timeHud"), scoreHud: $("#scoreHud"), raceBanner: $("#raceBanner"), countdown: $("#countdown"), toast: $("#toast"),
       questionModal: $("#questionModal"), problemText: $("#problemText"), answerInput: $("#answerInput"), submitAnswer: $("#submitAnswer"), feedback: $("#feedback"), keypad: $("#keypad"),
-      resultModal: $("#resultModal"), resultSummary: $("#resultSummary"), resultRows: $("#resultRows"), backHome: $("#backHome"), again: $("#again"), leftBtn: $("#leftBtn"), rightBtn: $("#rightBtn")
+      resultModal: $("#resultModal"), resultSummary: $("#resultSummary"), resultRows: $("#resultRows"), backHome: $("#backHome"), again: $("#again"),
+      leftBtn: $("#leftBtn"), rightBtn: $("#rightBtn")
     };
 
     const RANGES = { easy: { min: 2, max: 12 }, medium: { min: 10, max: 50 }, hard: { min: 30, max: 100 } };
     const INVERSE_RANGES = { easy: { aMin: 2, aMax: 9, bMin: 2, bMax: 5 }, medium: { aMin: 5, aMax: 15, bMin: 3, bMax: 9 }, hard: { aMin: 12, aMax: 30, bMin: 5, bMax: 15 } };
-    const BOT_COLORS = ["#ef4e4e", "#39b96a", "#f5c84b"];
-    const LANE_SLOTS = [-.68, 0, .68];
-    const VIEW_DISTANCE = 600, playerZ = 55, segmentLength = 25;
-
-    // Three.js and Audio variables
-    let scene, camera, renderer;
-    let playerCar, road, grass, startLine;
-    let npcs = [], items = [];
-    let remoteKarts = {};
-    let roadOrigX;
-    const materials = {};
-    const geos = {};
-    
-    let audioCtx;
-    let bgmInterval;
-    let musicEnabled = true;
+    const TRACK = [
+      [0.50, 0.96], [0.26, 0.88], [0.16, 0.72], [0.32, 0.57], [0.18, 0.40], [0.34, 0.20],
+      [0.58, 0.22], [0.74, 0.13], [0.87, 0.28], [0.70, 0.43], [0.84, 0.58], [0.72, 0.78],
+      [0.50, 0.70], [0.34, 0.78], [0.50, 0.96]
+    ];
+    const COLORS = ["#2799dc", "#f05b5b", "#3ebf6a", "#f7c948"];
 
     const state = {
-      mode: "solo", studentId: "", playerId: makeId(), roomId: "", roomHost: false, firebaseReady: false, fb: null, unsubscribeRoom: null,
-      ops: ["+", "-"], diff: "easy", totalTime: 60, running: false, paused: false, finished: false,
-      timeLeft: 60, score: 0, correct: 0, attempted: 0,
-      currentAnswer: null, objects: [], rivals: [], remotePlayers: {}, lastTime: 0, publishAt: 0, raceStartedAt: 0,
-      
-      // 3D Specific State
-      playerZ: 0, playerX: 0, steer: 0, actualSpeed: 0, baseSpeed: 1.6,
-      boostTime: 0, furthestItemZ: -100, furthestSceneryZ: -100, distance: 0
+      mode: "solo", playerId: makeId(), roomId: "", roomHost: false, firebaseReady: false, fb: null, unsubscribeRoom: null,
+      name: "快樂車手", character: "momo", color: "#2799dc", ops: ["+", "-"], diff: "easy", totalTime: 60,
+      running: false, paused: false, finished: false, steer: 0, progress: 0, speed: 0, boost: 0, timeLeft: 60, score: 0, correct: 0, attempted: 0,
+      currentAnswer: null, rivals: [], remotePlayers: {}, objects: [], lastTime: 0, publishAt: 0, answerOpenAt: 0
     };
 
     function makeId() { return Math.random().toString(36).slice(2, 10); }
     function roomCode() { return Math.random().toString(36).slice(2, 6).toUpperCase(); }
     function escapeHTML(str) { return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-    function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
     function isFirebaseConfigured() { return Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.appId); }
     function withTimeout(promise, message, ms = 8000) {
-      return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))]);
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))
+      ]);
     }
-
-    // Audio Engine
-    function initAudio() {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-      } catch (e) {
-        console.warn("Web Audio API error:", e);
-      }
-    }
-    function playTone(freq, dur, type = 'sine', vol = 0.1) {
-      if (!audioCtx || !musicEnabled) return;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.value = freq;
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-      osc.stop(audioCtx.currentTime + dur);
-    }
-    function playCoinSound() { if(musicEnabled) { playTone(987, 0.1, 'square', 0.1); setTimeout(() => playTone(1318, 0.2, 'square', 0.1), 100); } }
-    function playClockSound() { if(musicEnabled) { playTone(523, 0.1, 'triangle', 0.1); setTimeout(() => playTone(659, 0.2, 'triangle', 0.1), 150); } }
-    function playBoostSound() { if(musicEnabled) { playTone(880, 0.1, 'sawtooth', 0.1); setTimeout(() => playTone(1760, 0.3, 'sawtooth', 0.1), 100); } }
-    function playCorrectSound() { if(musicEnabled) { playTone(523, 0.1, 'sine', 0.1); setTimeout(() => playTone(659, 0.1, 'sine', 0.1), 150); setTimeout(() => playTone(784, 0.2, 'sine', 0.1), 300); } }
-    function playWrongSound() { if(musicEnabled) playTone(200, 0.3, 'sawtooth', 0.05); }
-    function startBGM() {
-      if(bgmInterval) return;
-      const melody = [262, 330, 392, 523, 392, 330, 262, 392];
-      let step = 0;
-      bgmInterval = setInterval(() => {
-        if (!state.isPlaying || state.paused || !musicEnabled) return;
-        playTone(melody[step % melody.length], 0.1, 'triangle', 0.03);
-        if (step % 2 === 0) playTone(80, 0.15, 'square', 0.01);
-        step++;
-      }, 180);
-    }
-    function stopBGM() { if(bgmInterval) { clearInterval(bgmInterval); bgmInterval = null; } }
 
     async function getFirebase() {
       if (!isFirebaseConfigured()) return null;
@@ -437,6 +366,7 @@
       return state.fb;
     }
 
+    function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
     function generateProblem() {
       const op = state.ops[Math.floor(Math.random() * state.ops.length)];
       const range = RANGES[state.diff];
@@ -445,14 +375,9 @@
       let pattern = 0;
       if (state.diff === "medium") pattern = Math.floor(Math.random() * 2) + 1;
       if (state.diff === "hard") pattern = Math.floor(Math.random() * 3);
-
       if (op === "inverse") {
         const r = INVERSE_RANGES[state.diff], x = randomInt(r.aMin, r.aMax), y = randomInt(r.bMin, r.bMax), z = x * y;
-        return [
-          { text: `${x} × ${y} = ${z}<br>${z} ÷ ${y} = ( ? )`, answer: x },
-          { text: `${z} ÷ ${y} = ${x}<br>${x} × ${y} = ( ? )`, answer: z },
-          { text: `${x} × ${y} = ${z}<br>( ? ) ÷ ${x} = ${y}`, answer: z }
-        ][randomInt(0, 2)];
+        return [{ text: `${x} × ${y} = ${z}<br>${z} ÷ ${y} = ( ? )`, answer: x }, { text: `${z} ÷ ${y} = ${x}<br>${x} × ${y} = ( ? )`, answer: z }, { text: `${x} × ${y} = ${z}<br>( ? ) ÷ ${x} = ${y}`, answer: z }][randomInt(0, 2)];
       }
       if (op === "/") {
         const d = randomInt(2, state.diff === "hard" ? 15 : 9), q = randomInt(2, state.diff === "hard" ? 15 : 9), n = d * q;
@@ -480,7 +405,7 @@
     }
 
     function bindHome() {
-      $$(".mode-row .chip").forEach((btn) => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
+      $$(".mode-card").forEach((btn) => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
       $$("#opChoices .chip").forEach((btn) => btn.addEventListener("click", () => {
         const active = $$("#opChoices .chip.active");
         if (btn.classList.contains("active") && active.length === 1) return;
@@ -489,6 +414,7 @@
       }));
       $$("#difficultyChoices .chip").forEach((btn) => btn.addEventListener("click", () => selectSingle("#difficultyChoices .chip", btn, () => state.diff = btn.dataset.diff)));
       $$("#timeChoices .chip").forEach((btn) => btn.addEventListener("click", () => selectSingle("#timeChoices .chip", btn, () => state.totalTime = Number(btn.dataset.time))));
+      $$(".character").forEach((btn) => btn.addEventListener("click", () => selectSingle(".character", btn, () => { state.character = btn.dataset.character; state.color = btn.dataset.color; })));
       els.createRoom.addEventListener("click", createRoom);
       els.joinRoom.addEventListener("click", joinRoom);
       els.startGame.addEventListener("click", startFromHome);
@@ -498,14 +424,9 @@
     function selectSingle(selector, selected, cb) { $$(selector).forEach((b) => b.classList.remove("active")); selected.classList.add("active"); cb(); }
     function setMode(mode) {
       state.mode = mode;
-      $$(".mode-row .chip").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+      $$(".mode-card").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
       els.roomPanel.classList.toggle("active", mode === "create" || mode === "join");
-    }
-    function applySettings() {
-      state.studentId = els.studentId.value.trim() || "未輸入";
-      state.ops = $$("#opChoices .chip.active").map((b) => b.dataset.op);
-      state.diff = $("#difficultyChoices .chip.active").dataset.diff;
-      state.totalTime = Number($("#timeChoices .chip.active").dataset.time);
+      if (mode === "leaderboard") showLeaderboard();
     }
 
     async function createRoom() {
@@ -513,8 +434,8 @@
       state.roomId = roomCode();
       state.roomHost = true;
       state.mode = "create";
-      setMode("create");
       els.roomCode.textContent = state.roomId;
+      els.roomPanel.classList.add("active");
       await syncRoom(true);
       renderRoomMembers();
     }
@@ -522,9 +443,7 @@
       applySettings();
       state.roomId = els.joinCode.value.trim().toUpperCase();
       if (!state.roomId) return toast("請輸入房間代碼");
-      state.roomHost = false;
       state.mode = "join";
-      setMode("join");
       els.roomCode.textContent = state.roomId;
       await syncRoom(true);
       renderRoomMembers();
@@ -534,7 +453,7 @@
       const player = playerRecord();
       if (!fb) {
         state.remotePlayers = { [state.playerId]: player };
-        els.roomHint.textContent = "本機預覽：Firebase 規則開啟後可跨 iPad 同步。";
+        els.roomHint.textContent = "本機模擬房間：填入 Firebase 設定後可跨 iPad 同步。";
         return;
       }
       const { db, doc, setDoc, onSnapshot } = fb;
@@ -556,7 +475,7 @@
         if (joining) toast("已進入房間");
       } catch (error) {
         state.remotePlayers = { [state.playerId]: player };
-        els.roomHint.textContent = "Firebase 寫入被擋，請確認 firestore.rules 已部屬。";
+        els.roomHint.textContent = "Firebase 寫入被擋，請到 Firestore Rules 開啟 mathKartRooms 與 mathKartLeaderboard。";
         renderRoomMembers();
       }
     }
@@ -568,255 +487,26 @@
         return;
       }
       const { db, doc, setDoc } = fb;
-      await setDoc(doc(db, ROOM_COLLECTION, state.roomId), { updatedAt: Date.now(), players: { [state.playerId]: playerRecord() } }, { merge: true }).catch(() => {});
+      await setDoc(doc(db, ROOM_COLLECTION, state.roomId), { updatedAt: Date.now(), players: { [state.playerId]: playerRecord() } }, { merge: true });
     }
-    function playerRecord() { return { id: state.playerId, name: state.studentId, progress: state.distance, score: state.score, correct: state.correct, lane: state.playerX / 22, finished: state.finished, updatedAt: Date.now() }; }
+    function playerRecord() { return { id: state.playerId, name: state.name, color: state.color, character: state.character, progress: state.progress, score: state.score, correct: state.correct, finished: state.finished, updatedAt: Date.now() }; }
     function roomSettings() { return { ops: state.ops, diff: state.diff, totalTime: state.totalTime }; }
     function renderRoomMembers() {
       const players = Object.values(state.remotePlayers);
       els.roomMembers.innerHTML = "";
-      (players.length ? players : [playerRecord()]).slice(0, 4).forEach((p, i) => {
-        els.roomMembers.innerHTML += `<div class="member"><span>${escapeHTML(p.name || "同學")}</span><span style="color:${BOT_COLORS[i % BOT_COLORS.length]}">●</span></div>`;
+      (players.length ? players : [playerRecord()]).slice(0, 4).forEach((p) => {
+        els.roomMembers.innerHTML += `<div class="member"><span>${escapeHTML(p.name || "車手")}</span><span style="color:${p.color || "#2799dc"}">●</span></div>`;
       });
     }
 
-    // Three.js Game Logic
-    function getCurveShift(z) { if (z > 0) return 0; return 25 * (1 - Math.cos(z * 0.0015)) + 15 * Math.sin(z * 0.0008); }
-    function getElevation(z) { if (z > 0) return 0; return 15 * (1 - Math.cos(z * 0.002)) + 10 * Math.sin(z * 0.001); }
-
-    function init3D() {
-      if (!renderer) {
-        try {
-          renderer = new THREE.WebGLRenderer({ canvas: els.gameCanvas, antialias: true });
-          renderer.setPixelRatio(window.devicePixelRatio);
-        } catch (e) {
-          console.error("WebGL initialization failed:", e);
-          const errorMsg = document.createElement('div');
-          errorMsg.style.position = 'absolute';
-          errorMsg.style.inset = '0';
-          errorMsg.style.backgroundColor = 'rgba(0,0,0,0.8)';
-          errorMsg.style.color = 'white';
-          errorMsg.style.display = 'grid';
-          errorMsg.style.placeItems = 'center';
-          errorMsg.style.fontSize = '20px';
-          errorMsg.style.zIndex = '1000';
-          errorMsg.innerHTML = '無法載入 3D 遊戲畫面 (WebGL 失敗)，請確認瀏覽器支援 WebGL。';
-          els.gameScreen.appendChild(errorMsg);
-          return false;
-        }
-      }
-      
-      scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x87CEEB);
-      scene.fog = new THREE.Fog(0x87CEEB, 60, 300); 
-      
-      const W = els.gameCanvas.clientWidth;
-      const H = els.gameCanvas.clientHeight;
-      camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 600);
-      renderer.setSize(W, H, false);
-
-      scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-      const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
-      dirLight.position.set(50, 100, 50);
-      scene.add(dirLight);
-
-      grass = new THREE.Mesh(new THREE.PlaneGeometry(1000, 4000, 10, 80), new THREE.MeshLambertMaterial({ color: 0x43B047 }));
-      grass.rotation.x = -Math.PI / 2;
-      scene.add(grass);
-
-      createRoad();
-      
-      const slMat = createStartLineMaterial();
-      startLine = new THREE.Mesh(new THREE.PlaneGeometry(60, 15, 30, 2), slMat);
-      startLine.rotation.x = -Math.PI / 2;
-      scene.add(startLine);
-      const slPosAttr = startLine.geometry.attributes.position;
-      startLine.userData.origX = new Float32Array(slPosAttr.count);
-      for(let i=0; i<slPosAttr.count; i++) startLine.userData.origX[i] = slPosAttr.getX(i);
-
-      playerCar = createKart(0x1599d4); // Blue color for player
-      scene.add(playerCar);
-
-      geos.box = new THREE.BoxGeometry(7, 7, 7);
-      geos.coin = new THREE.CylinderGeometry(3, 3, 0.6, 16);
-      geos.clock = new THREE.CylinderGeometry(3, 3, 0.6, 16);
-      geos.boost = new THREE.ConeGeometry(2.5, 6, 4);
-      geos.trunk = new THREE.CylinderGeometry(1, 1.5, 5, 8);
-      geos.leaves = new THREE.ConeGeometry(5, 12, 8);
-      
-      materials.question = createQuestionMaterial();
-      materials.coin = new THREE.MeshLambertMaterial({ color: 0xFBD000 });
-      materials.clock = createClockMaterial();
-      materials.boost = new THREE.MeshLambertMaterial({ color: 0x00FFFF, emissive: 0x005555 });
-      materials.trunk = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
-      materials.leaves = new THREE.MeshLambertMaterial({ color: 0x228B22 });
-
-      items = [];
-      npcs = [];
-      remoteKarts = {};
-      return true;
-    }
-
-    function createRoad() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 512;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#C2B280';
-      ctx.fillRect(0, 0, 512, 512);
-      for(let i=0; i<512; i+=64) {
-        ctx.fillStyle = (i/64)%2===0 ? '#ff3b35' : '#FFFFFF';
-        ctx.fillRect(0, i, 40, 64);
-        ctx.fillRect(512-40, i, 40, 64);
-      }
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      for(let i=0; i<512; i+=128) {
-        ctx.fillRect(248, i+32, 16, 64);
-      }
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      const roadLength = 20000;
-      texture.repeat.set(1, roadLength / 30);
-      const roadGeo = new THREE.PlaneGeometry(60, roadLength, 10, 200);
-      const roadMat = new THREE.MeshLambertMaterial({ map: texture });
-      road = new THREE.Mesh(roadGeo, roadMat);
-      road.rotation.x = -Math.PI / 2;
-      road.position.z = -roadLength / 2 + 100;
-      scene.add(road);
-      const posAttr = roadGeo.attributes.position;
-      roadOrigX = new Float32Array(posAttr.count);
-      for(let i=0; i<posAttr.count; i++) roadOrigX[i] = posAttr.getX(i);
-    }
-
-    function createStartLineMaterial() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 128;
-      canvas.height = 128;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 128, 128);
-      ctx.fillStyle = '#333333';
-      ctx.fillRect(0, 0, 64, 64);
-      ctx.fillRect(64, 64, 64, 64);
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(12, 3); 
-      return new THREE.MeshLambertMaterial({ map: tex });
-    }
-
-    function createKart(colorHex) {
-      const kart = new THREE.Group();
-      kart.scale.set(1.5, 1.5, 1.5); 
-      const body = new THREE.Mesh(new THREE.BoxGeometry(3, 1.5, 5), new THREE.MeshLambertMaterial({ color: colorHex }));
-      body.position.y = 1.2;
-      kart.add(body);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 16), new THREE.MeshLambertMaterial({ color: 0xFAD6B1 }));
-      head.position.set(0, 2.8, -0.5);
-      kart.add(head);
-      const wheelGeo = new THREE.CylinderGeometry(0.8, 0.8, 1, 16);
-      const wheelMat = new THREE.MeshLambertMaterial({ color: 0x333333 });
-      [[-1.8,0.8,1.5], [1.8,0.8,1.5], [-1.8,0.8,-1.5], [1.8,0.8,-1.5]].forEach(pos => {
-        const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-        wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(...pos);
-        kart.add(wheel);
-      });
-      return kart;
-    }
-
-    function createTree() {
-      const group = new THREE.Group();
-      const trunk = new THREE.Mesh(geos.trunk, materials.trunk);
-      trunk.position.y = 2.5;
-      const leaves = new THREE.Mesh(geos.leaves, materials.leaves);
-      leaves.position.y = 8;
-      group.add(trunk);
-      group.add(leaves);
-      return group;
-    }
-
-    function createQuestionMaterial() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 128;
-      canvas.height = 128;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#F89020';
-      ctx.fillRect(0, 0, 128, 128);
-      ctx.lineWidth = 8;
-      ctx.strokeStyle = '#fff';
-      ctx.strokeRect(4,4,120,120);
-      ctx.fillStyle = 'white';
-      ctx.font = 'bold 80px Arial';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('?', 64, 68);
-      return new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(canvas) });
-    }
-
-    function createClockMaterial() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 64;
-      canvas.height = 64;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#43B047';
-      ctx.beginPath();
-      ctx.arc(32,32,32,0,Math.PI*2);
-      ctx.fill();
-      ctx.strokeStyle = 'white';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(32,32);
-      ctx.lineTo(32,12);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(32,32);
-      ctx.lineTo(48,32);
-      ctx.stroke();
-      return new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(canvas) });
-    }
-
-    function spawnItem(worldZ) {
-      const typeRand = Math.random();
-      if (typeRand < 0.25) {
-        const gateGroup = new THREE.Group();
-        gateGroup.position.set(getCurveShift(worldZ), 0, worldZ);
-        [-12, 0, 12].forEach(x => {
-          let mesh = new THREE.Mesh(geos.box, materials.question);
-          mesh.position.set(x, 4, 0);
-          gateGroup.add(mesh);
-        });
-        scene.add(gateGroup);
-        items.push({ mesh: gateGroup, type: 'question_gate', active: true, baseZ: worldZ });
-      } else {
-        let type, mesh;
-        if (typeRand < 0.6) {
-          type = 'coin';
-          mesh = new THREE.Mesh(geos.coin, materials.coin);
-          mesh.rotation.x = Math.PI / 2;
-        } else if (typeRand < 0.8) {
-          type = 'clock';
-          mesh = new THREE.Mesh(geos.clock, materials.clock);
-          mesh.rotation.x = Math.PI / 2;
-        } else {
-          type = 'boost';
-          mesh = new THREE.Mesh(geos.boost, materials.boost);
-          mesh.rotation.x = Math.PI / 2;
-        }
-        const baseX = (Math.random() - 0.5) * 28; 
-        mesh.position.set(baseX + getCurveShift(worldZ), 0, worldZ);
-        scene.add(mesh);
-        items.push({ mesh, type, active: true, baseX, baseZ: worldZ });
-      }
-    }
-
-    function spawnScenery(worldZ, side) {
-      const mesh = createTree();
-      const baseX = (30 + Math.random() * 20) * side;
-      mesh.position.set(baseX + getCurveShift(worldZ), 0, worldZ);
-      scene.add(mesh);
-      items.push({ mesh, type: 'scenery', active: false, baseX, baseZ: worldZ });
+    function applySettings() {
+      state.name = els.playerName.value.trim() || "快樂車手";
+      state.ops = $$("#opChoices .chip.active").map((b) => b.dataset.op);
+      state.diff = $("#difficultyChoices .chip.active").dataset.diff;
+      state.totalTime = Number($("#timeChoices .chip.active").dataset.time);
+      const c = $(".character.active");
+      state.character = c.dataset.character;
+      state.color = c.dataset.color;
     }
 
     function startFromHome() {
@@ -826,556 +516,248 @@
     }
 
     function startRace() {
-      initAudio();
-      applySettings();
-      if (!init3D()) return;
-      
-      state.running = true;
-      state.isPlaying = false;
-      state.isPaused = false;
-      state.finished = false;
-      
-      state.score = 0;
-      state.timeLeft = state.totalTime;
-      state.correct = 0;
-      state.attempted = 0;
-      state.playerZ = 0;
-      state.playerX = 0;
-      state.actualSpeed = 0;
-      state.boostTime = 0;
-      state.distance = 0;
-      state.lastDistance = 0;
-
-      els.timeHud.textContent = state.timeLeft;
-      els.scoreHud.textContent = state.score;
-      els.raceBanner.textContent = state.mode === "solo" ? "單人練習" : `房間 ${state.roomId || "----"}`;
-
+      Object.assign(state, { running: false, paused: false, finished: false, steer: 0, progress: 0, speed: 0, boost: 0, timeLeft: state.totalTime, score: 0, correct: 0, attempted: 0, objects: [], rivals: [] });
+      state.rivals = COLORS.filter((c) => c !== state.color).slice(0, 3).map((color, i) => ({ id: `bot${i}`, name: ["小花", "綠空", "星星"][i], color, progress: .028 + i * .026, lane: i - 1, speed: .010 + i * .0015, wobble: Math.random() * 10, score: 0, correct: 0 }));
+      buildObjects();
       els.homeScreen.classList.remove("active");
       els.resultModal.classList.remove("active");
       els.gameScreen.classList.add("active");
-      
       fitCanvas();
-      
-      // Spawn bots (rivals)
-      state.rivals = BOT_COLORS.map((color, i) => {
-        const mesh = createKart(color);
-        scene.add(mesh);
-        return {
-          id: `bot${i}`,
-          name: ["紅車", "綠車", "黃車"][i],
-          color,
-          mesh,
-          baseZ: 0,
-          baseX: [-.68, 0, .68][i % 3] * 20,
-          speed: state.baseSpeed * (0.8 + Math.random() * 0.25)
-        };
-      });
-
       countdown(3);
     }
-
     function countdown(n) {
       els.countdown.classList.add("active");
-      els.countdown.textContent = n === 0 ? "GO" : n;
+      els.countdown.textContent = n;
       if (n === 0) {
-        playTone(880, 0.4, 'square', 0.1);
-        setTimeout(() => {
-          els.countdown.classList.remove("active");
-          state.isPlaying = true;
-          state.lastTime = performance.now();
-          state.raceStartedAt = performance.now();
-          startBGM();
-          if (state.tickInterval) clearInterval(state.tickInterval);
-          state.tickInterval = setInterval(gameTick, 1000);
-          requestAnimationFrame(animate);
-        }, 650);
-      } else {
-        playTone(440, 0.2, 'square', 0.1);
-        setTimeout(() => countdown(n - 1), 850);
+        els.countdown.textContent = "GO";
+        setTimeout(() => { els.countdown.classList.remove("active"); state.running = true; state.lastTime = performance.now(); requestAnimationFrame(loop); }, 600);
+      } else setTimeout(() => countdown(n - 1), 850);
+    }
+    function buildObjects() {
+      for (let i = 0; i < 64; i += 1) {
+        const type = i % 9 === 0 ? "question" : i % 9 === 3 ? "clock" : i % 9 === 6 ? "boost" : "coin";
+        state.objects.push({ type, progress: .08 + i * .031, lane: [-1, 0, 1, -.55, .55][i % 5], active: true });
       }
     }
 
-    function gameTick() {
-      if (!state.isPlaying || state.isPaused || state.finished) return;
-      if (performance.now() > state.publishAt) {
-        state.publishAt = performance.now() + 1300;
-        publishPlayer();
-      }
+    function fitCanvas() {
+      [els.gameCanvas, els.heroCanvas].forEach((canvas) => {
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.floor(rect.width * devicePixelRatio));
+        canvas.height = Math.max(1, Math.floor(rect.height * devicePixelRatio));
+      });
+    }
+    window.addEventListener("resize", fitCanvas);
+
+    function pointAt(progress) {
+      const p = ((progress % 1) + 1) % 1;
+      const seg = p * (TRACK.length - 1);
+      const i = Math.min(TRACK.length - 2, Math.floor(seg));
+      const t = seg - i;
+      const a = TRACK[i], b = TRACK[i + 1];
+      return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t };
+    }
+    function trackTangent(progress) {
+      const a = pointAt(progress - .002), b = pointAt(progress + .002);
+      return Math.atan2(b.y - a.y, b.x - a.x);
     }
 
-    function animate(now) {
-      if (!state.isPlaying || state.finished) return;
-      
-      const dt = Math.min(0.033, (now - state.lastTime) / 1000 || 0.016);
+    function loop(now) {
+      if (!state.running || state.finished) return;
+      const dt = Math.min(.033, (now - state.lastTime) / 1000 || .016);
       state.lastTime = now;
-
-      if (!state.isPaused) {
-        state.timeLeft = Math.max(0, state.timeLeft - dt);
-        els.timeHud.textContent = Math.ceil(state.timeLeft);
-        if (state.timeLeft <= 0) {
-          endGame();
-          return;
-        }
-
-        // Boost decay in seconds
-        if (state.boostTime > 0) {
-          state.boostTime = Math.max(0, state.boostTime - dt);
-        }
-
-        const targetSpeed = state.boostTime > 0 ? state.baseSpeed * 2.5 : state.baseSpeed;
-        state.actualSpeed += (targetSpeed - state.actualSpeed) * Math.min(1, dt * 6.0);
-
-        state.lastDistance = state.distance;
-        state.playerZ -= state.actualSpeed * dt * 60; 
-        state.playerX += state.steer * dt * 54; 
-        
-        if(state.playerX > 22) state.playerX = 22;
-        if(state.playerX < -22) state.playerX = -22;
-
-        state.distance = -state.playerZ;
-        els.scoreHud.textContent = state.score;
-
-        const curveOffset = getCurveShift(state.playerZ);
-        const playerElev = getElevation(state.playerZ);
-        playerCar.position.set(state.playerX + curveOffset, playerElev, state.playerZ);
-        
-        const pitch = Math.atan2(getElevation(state.playerZ - 2) - playerElev, -2);
-        
-        // Banking & Steering tilt
-        playerCar.rotation.set(pitch, (getCurveShift(state.playerZ - 5) - curveOffset) * 0.05 - state.steer * 0.15, -state.steer * 0.1);
-
-        // Tires flame exhaust if boosted
-        if (state.boostTime > 0) {
-          playerCar.children.forEach((child) => {
-            // Give rear wheels a nice exhaust glow/scale vibration
-            if (child.position.z > 0 && child.position.y < 1.0) {
-              child.scale.set(1.1 + Math.sin(performance.now() * 0.06) * 0.1, 1, 1);
-            }
-          });
-        } else {
-          playerCar.children.forEach((child) => {
-            if (child.position.z > 0 && child.position.y < 1.0) {
-              child.scale.set(1, 1, 1);
-            }
-          });
-        }
-
-        const posAttr = road.geometry.attributes.position;
-        for (let i = 0; i < posAttr.count; i++) {
-          const worldZ = road.position.z - posAttr.getY(i); 
-          if (worldZ < state.playerZ + 100 && worldZ > state.playerZ - 3000) {
-             posAttr.setX(i, roadOrigX[i] + getCurveShift(worldZ));
-             posAttr.setZ(i, getElevation(worldZ));
-          }
-        }
-        posAttr.needsUpdate = true;
-        
-        grass.position.z = state.playerZ - 1000;
-        const grassAttr = grass.geometry.attributes.position;
-        for (let i = 0; i < grassAttr.count; i++) {
-          grassAttr.setZ(i, getElevation(grass.position.z - grassAttr.getY(i)) - 0.5);
-        }
-        grassAttr.needsUpdate = true;
-
-        while (state.furthestItemZ > state.playerZ - 2000) {
-          spawnItem(state.furthestItemZ);
-          state.furthestItemZ -= (50 + Math.random() * 80);
-        }
-        while (state.furthestSceneryZ > state.playerZ - 2000) {
-          spawnScenery(state.furthestSceneryZ, 1);
-          spawnScenery(state.furthestSceneryZ, -1);
-          state.furthestSceneryZ -= (60 + Math.random() * 40);
-        }
-
-        // Update items and scenery
-        for (let i = items.length - 1; i >= 0; i--) {
-          const item = items[i];
-          if (item.baseZ > state.playerZ + 50) {
-            scene.remove(item.mesh);
-            items.splice(i, 1);
-            continue;
-          }
-
-          const itemElev = getElevation(item.baseZ);
-          if (item.type === 'scenery') {
-             item.mesh.position.set(item.baseX + getCurveShift(item.baseZ), itemElev, item.baseZ);
-          } else if (item.type === 'question_gate') {
-             item.mesh.position.set(getCurveShift(item.baseZ), itemElev, item.baseZ);
-             item.mesh.children.forEach(child => {
-               child.rotation.y += 0.025;
-               child.position.y = 4 + Math.sin(Date.now() * 0.005) * 0.5;
-             });
-             if(item.active && Math.abs(item.baseZ - state.playerZ) < 5) {
-               handleCollision(item);
-             }
-          } else {
-             item.mesh.position.set(item.baseX + getCurveShift(item.baseZ), itemElev + 3, item.baseZ);
-             item.mesh.rotation.y += 0.05;
-             // Precise lane/offset check
-             if(item.active && Math.abs(item.baseZ - state.playerZ) < 5 && Math.abs(item.baseX - state.playerX) < 5) {
-               handleCollision(item);
-             }
-          }
-        }
-
-        // Update Bots (Rivals)
-        state.rivals.forEach((npc, index) => {
-          npc.baseZ -= npc.speed * dt * 60; 
-          if (npc.baseZ - state.playerZ > 60) {
-            npc.baseZ = state.playerZ - 800 - Math.random() * 400;
-            npc.baseX = (Math.random() - 0.5) * 20;
-            npc.speed = state.baseSpeed * (0.8 + Math.random() * 0.15);
-          }
-          const npcElev = getElevation(npc.baseZ);
-          npc.mesh.position.set(npc.baseX + getCurveShift(npc.baseZ) + Math.sin(Date.now() * 0.002 + index) * 1.5, npcElev, npc.baseZ);
-          npc.mesh.rotation.x = Math.atan2(getElevation(npc.baseZ - 2) - npcElev, -2);
-          npc.mesh.rotation.y = (getCurveShift(npc.baseZ - 5) - getCurveShift(npc.baseZ)) * 0.05;
-        });
-
-        // Update Remote players
-        const activeIds = {};
-        Object.values(state.remotePlayers).forEach((p, idx) => {
-          if (p.id === state.playerId) return;
-          activeIds[p.id] = true;
-          
-          let rk = remoteKarts[p.id];
-          if (!rk) {
-            const color = BOT_COLORS[idx % BOT_COLORS.length];
-            const mesh = createKart(color);
-            scene.add(mesh);
-            rk = { mesh, baseZ: 0, baseX: 0 };
-            remoteKarts[p.id] = rk;
-          }
-          
-          rk.baseZ = -p.progress;
-          rk.baseX = p.lane * 20;
-        });
-        
-        for (const id in remoteKarts) {
-          if (!activeIds[id]) {
-            scene.remove(remoteKarts[id].mesh);
-            delete remoteKarts[id];
-          }
-        }
-        
-        for (const id in remoteKarts) {
-          const rk = remoteKarts[id];
-          rk.mesh.position.x += ((rk.baseX + getCurveShift(rk.baseZ)) - rk.mesh.position.x) * 0.1;
-          const elev = getElevation(rk.baseZ);
-          rk.mesh.position.y += (elev - rk.mesh.position.y) * 0.1;
-          rk.mesh.position.z += (rk.baseZ - rk.mesh.position.z) * 0.1;
-          rk.mesh.rotation.x = Math.atan2(getElevation(rk.baseZ - 2) - elev, -2);
-          rk.mesh.rotation.y = (getCurveShift(rk.baseZ - 5) - getCurveShift(rk.baseZ)) * 0.05;
-        }
-
-        // Camera follow
-        const camZ = state.playerZ + 24;
-        camera.position.x += ((state.playerX * 0.4 + getCurveShift(camZ)) - camera.position.x) * 0.1;
-        camera.position.y += ((playerElev + 8) - camera.position.y) * 0.1; 
-        camera.position.z = camZ; 
-        
-        const lookZ = state.playerZ - 40;
-        camera.lookAt(state.playerX * 0.2 + getCurveShift(lookZ), getElevation(lookZ) + 2, lookZ);
-      
-        drawMini();
-      }
-      
-      renderer.render(scene, camera);
-      requestAnimationFrame(animate);
+      if (!state.paused) updateRace(dt);
+      drawGame();
+      requestAnimationFrame(loop);
     }
-
-    function handleCollision(item) {
-      item.active = false;
-      scene.remove(item.mesh); 
-      if(item.type === 'coin') {
-        state.score += 5;
-        playCoinSound();
-        toast("🪙 金幣 +5");
-      } else if (item.type === 'clock') {
-        state.timeLeft += 5;
-        playClockSound();
-        toast("⏳ 時間 +5 秒");
-      } else if (item.type === 'boost') {
-        state.boostTime = 3.5; // 3.5 seconds boost
-        playBoostSound();
-        toast("⚡ 閃電加速！");
-      } else if (item.type === 'question_gate') {
-        triggerQuestion();
-      }
+    function updateRace(dt) {
+      state.timeLeft = Math.max(0, state.timeLeft - dt);
+      if (state.timeLeft <= 0) return finishRace();
+      const target = (state.boost > 0 ? .052 : .026) * (1 + Math.sin(performance.now() * .001) * .025);
+      state.speed += (target - state.speed) * .08;
+      state.progress += state.speed * dt;
+      state.boost = Math.max(0, state.boost - dt);
+      state.rivals.forEach((r, i) => {
+        r.progress += (r.speed + Math.sin(performance.now() * .001 + r.wobble) * .002) * dt;
+        if (r.progress < state.progress - .05) r.progress = state.progress + .035 + i * .024;
+        if (r.progress > state.progress + .15) r.speed = .008;
+        else r.speed = .014 + i * .001;
+      });
+      state.objects.forEach((obj) => {
+        if (!obj.active) return;
+        const d = obj.progress - state.progress;
+        if (d < -0.02) obj.active = false;
+        if (d > 0 && d < .006) {
+          const carLane = Math.max(-1, Math.min(1, state.steer * .9));
+          if (obj.type === "question" || Math.abs(obj.lane - carLane) < .46) collectObject(obj);
+        }
+      });
+      els.timeHud.textContent = Math.ceil(state.timeLeft);
+      els.scoreHud.textContent = state.score;
+      els.raceBanner.textContent = state.mode === "solo" ? "單人練習" : `房間 ${state.roomId || "----"}`;
+      if (performance.now() > state.publishAt) { state.publishAt = performance.now() + 1200; publishPlayer(); }
     }
-
-    function triggerQuestion() {
-      state.isPaused = true;
-      els.answerInput.value = '';
-      els.feedback.textContent = '';
-      els.questionModal.classList.add('active');
-      const prob = generateProblem();
-      els.problemText.innerHTML = prob.text;
-      state.currentAnswer = prob.answer;
+    function collectObject(obj) {
+      obj.active = false;
+      if (obj.type === "coin") { state.score += 5; toast("金幣 +5"); }
+      if (obj.type === "clock") { state.timeLeft += 5; toast("時間 +5 秒"); }
+      if (obj.type === "boost") { state.boost = 3.2; toast("加速衝刺"); }
+      if (obj.type === "question") openQuestion();
+    }
+    function openQuestion() {
+      state.paused = true;
+      const q = generateProblem();
+      state.currentAnswer = q.answer;
+      els.problemText.innerHTML = q.text;
+      els.answerInput.value = "";
+      els.feedback.textContent = "";
+      els.questionModal.classList.add("active");
       setTimeout(() => els.answerInput.focus(), 0);
     }
-
-    function checkAnswer() {
-      const inputVal = parseInt(els.answerInput.value, 10);
-      if (isNaN(inputVal)) return;
-      state.attempted++; 
-      if (inputVal === state.currentAnswer) {
-        state.score += 10;
-        state.correct++;
-        playCorrectSound();
-        els.feedback.style.color = 'var(--green)';
-        els.feedback.textContent = '答對囉！衝刺前進！';
-        setTimeout(() => {
-          els.questionModal.classList.remove('active');
-          state.isPaused = false;
-          state.boostTime = 3.0; // 3 seconds boost for correct answers
-          toast("答對 +10");
-        }, 600);
+    function submitAnswer() {
+      const val = parseInt(els.answerInput.value, 10);
+      if (Number.isNaN(val)) return;
+      state.attempted += 1;
+      if (val === state.currentAnswer) {
+        state.correct += 1; state.score += 12; state.boost = 2.6;
+        els.feedback.style.color = "var(--green)";
+        els.feedback.textContent = "答對，衝刺";
+        setTimeout(() => { els.questionModal.classList.remove("active"); state.paused = false; toast("答對 +12"); }, 450);
       } else {
-        playWrongSound();
-        els.feedback.style.color = 'var(--red)';
-        els.feedback.textContent = '哎呀，再算一次喔！';
-        els.answerInput.value = ''; 
+        els.feedback.style.color = "var(--red)";
+        els.feedback.textContent = "再算一次";
+        els.answerInput.value = "";
       }
     }
-
-    function endGame() {
-      state.isPlaying = false;
-      state.finished = true;
-      stopBGM();
-      if (state.tickInterval) clearInterval(state.tickInterval);
-      els.questionModal.classList.remove('active');
-      
+    function finishRace() {
+      state.finished = true; state.running = false; state.paused = false;
+      els.questionModal.classList.remove("active");
       const board = raceResults();
-      saveScore();
+      saveScore(board[0]);
       publishPlayer();
-      
-      const accuracy = state.attempted > 0 ? Math.round((state.correct / state.attempted) * 100) : 0;
-      els.resultSummary.textContent = `${state.studentId} 答對 ${state.correct} 題 (正確率 ${accuracy}%)，獲得 ${state.score} 分`;
+      els.resultSummary.textContent = `${state.name} 答對 ${state.correct} 題，獲得 ${state.score} 分`;
       els.resultRows.innerHTML = board.map((p, i) => `<tr><td>${i + 1}</td><td>${escapeHTML(p.name)}</td><td>${p.correct}</td><td>${p.score}</td></tr>`).join("");
       els.resultModal.classList.add("active");
     }
-
     function raceResults() {
-      const all = [{ name: state.studentId, score: state.score, correct: state.correct, progress: state.distance }, ...state.rivals.map((r, i) => ({ name: r.name, score: Math.floor(28 + r.baseZ / -20 + i * 4), correct: Math.floor(1 + r.baseZ / -470), progress: -r.baseZ }))];
+      const all = [{ name: state.name, score: state.score, correct: state.correct, progress: state.progress, mode: state.mode }, ...state.rivals.map((r) => ({ name: r.name, score: Math.floor(35 + r.progress * 90), correct: Math.floor(2 + r.progress * 20), progress: r.progress }))];
       Object.values(state.remotePlayers).forEach((p) => { if (p.id !== state.playerId) all.push({ name: p.name || "同學", score: p.score || 0, correct: p.correct || 0, progress: p.progress || 0 }); });
       return all.sort((a, b) => b.score - a.score || b.progress - a.progress).slice(0, 4);
     }
 
-    // 2D Landing Page Preview
-    function roadCurve(worldDistance) {
-      return Math.sin(worldDistance * .004) * 92 + Math.sin(worldDistance * .0014 + 1.2) * 140;
+    function drawGame() {
+      const canvas = els.gameCanvas, ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height, dpr = devicePixelRatio;
+      ctx.clearRect(0, 0, w, h);
+      ctx.save(); ctx.scale(dpr, dpr);
+      const W = w / dpr, H = h / dpr;
+      drawWorld(ctx, W, H, state.progress);
+      drawObjects(ctx, W, H);
+      drawRivals(ctx, W, H);
+      drawKart(ctx, W / 2 + state.steer * 42, H - 118, 1.18, state.color, state.steer * .18, state.character);
+      ctx.restore();
+      drawMini();
     }
-    function perspective(z, W, H) {
-      const depth = clamp(z / 520, 0, 1);
-      const near = 1 - depth;
-      const pow = Math.pow(near, 1.72);
-      const horizon = H * .31;
-      const y = horizon + pow * (H * .65);
-      const roadHalf = W * (.07 + pow * .49);
-      const center = W / 2 + (roadCurve(state.distance + z) - roadCurve(state.distance)) * (.18 + pow * .64);
-      const scale = .18 + pow * 1.05;
-      return { y, center, roadHalf, scale, pow, depth };
-    }
-    function screenFor(z, lane, W, H) {
-      const p = perspective(z, W, H);
-      return { x: p.center + lane * p.roadHalf * .66, y: p.y, scale: p.scale, roadHalf: p.roadHalf, center: p.center, visible: z >= -40 && z <= 520 };
-    }
-    function drawPreviewScene(ctx, W, H) {
-      ctx.fillStyle = "#c7f0ff";
-      ctx.fillRect(0, 0, W, H * .36);
-      
-      const grad = ctx.createLinearGradient(0, H * .32, 0, H);
-      grad.addColorStop(0, "#84d979");
-      grad.addColorStop(1, "#72c767");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, H * .32, W, H - H * .32);
-      
-      const maxSegs = 35;
-      const pLength = 20;
-      const startSeg = Math.floor(state.distance / pLength);
-      
-      for (let i = maxSegs; i >= 0; i--) {
-        const segIndex = startSeg + i;
-        const z1 = i * pLength - (state.distance % pLength);
-        const z2 = (i + 1) * pLength - (state.distance % pLength);
-        const p1 = perspective(z1, W, H);
-        const p2 = perspective(z2, W, H);
-        
-        const isLight = segIndex % 2 === 0;
-        
-        ctx.fillStyle = isLight ? "#84d979" : "#7acb6f";
+    function drawWorld(ctx, W, H, progress) {
+      ctx.fillStyle = "#bfefff"; ctx.fillRect(0, 0, W, H * .46);
+      ctx.fillStyle = "#8bdc7f"; ctx.fillRect(0, H * .46, W, H);
+      for (let i = 0; i < 26; i += 1) {
+        const z = i / 25, y = H * (.47 + z * .57), width = W * (.26 + z * .88), cx = W / 2 + Math.sin((progress * 12 + i) * .55) * W * .12 * (1 - z);
+        ctx.fillStyle = i % 2 ? "#f5da92" : "#fae5a9";
         ctx.beginPath();
-        ctx.moveTo(0, p1.y);
-        ctx.lineTo(p1.center - p1.roadHalf, p1.y);
-        ctx.lineTo(p2.center - p2.roadHalf, p2.y);
-        ctx.lineTo(0, p2.y);
-        ctx.closePath();
-        ctx.fill();
-        
-        ctx.beginPath();
-        ctx.moveTo(p1.center + p1.roadHalf, p1.y);
-        ctx.lineTo(W, p1.y);
-        ctx.lineTo(W, p2.y);
-        ctx.lineTo(p2.center + p2.roadHalf, p2.y);
-        ctx.closePath();
-        ctx.fill();
-        
-        ctx.fillStyle = isLight ? "#f6dfa1" : "#ebd08f";
-        ctx.beginPath();
-        ctx.moveTo(p1.center - p1.roadHalf, p1.y);
-        ctx.lineTo(p1.center + p1.roadHalf, p1.y);
-        ctx.lineTo(p2.center + p2.roadHalf, p2.y);
-        ctx.lineTo(p2.center - p2.roadHalf, p2.y);
-        ctx.closePath();
-        ctx.fill();
-        
-        const curbWidth1 = Math.max(6, p1.roadHalf * .07);
-        const curbWidth2 = Math.max(3, p2.roadHalf * .07);
-        [["left", -1], ["right", 1]].forEach(([, side]) => {
-          ctx.fillStyle = isLight ? "#fff" : "#ff3b35";
-          ctx.beginPath();
-          ctx.moveTo(p1.center + side * p1.roadHalf, p1.y);
-          ctx.lineTo(p1.center + side * (p1.roadHalf + curbWidth1), p1.y);
-          ctx.lineTo(p2.center + side * (p2.roadHalf + curbWidth2), p2.y);
-          ctx.lineTo(p2.center + side * p2.roadHalf, p2.y);
-          ctx.closePath();
-          ctx.fill();
-        });
-        
-        const side = (segIndex % 2 === 0) ? -1 : 1;
-        const offset = 45 * p1.scale;
-        const itemX = p1.center + side * (p1.roadHalf + offset);
-        if (z1 > 15) {
-          drawPreviewTree(ctx, itemX, p1.y, p1.scale * 1.1);
+        ctx.moveTo(cx - width * .52, y);
+        ctx.lineTo(cx + width * .52, y);
+        ctx.lineTo(cx + width * .42, y + H * .035);
+        ctx.lineTo(cx - width * .42, y + H * .035);
+        ctx.closePath(); ctx.fill();
+        if (i % 2 === 0) {
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(cx - 5, y + 5, 10, H * .025);
         }
+        drawCurb(ctx, cx - width * .52, y, z);
+        drawCurb(ctx, cx + width * .52, y, z);
       }
+      for (let i = 0; i < 9; i += 1) drawTree(ctx, (i % 2 ? W * .82 : W * .16) + Math.sin(i) * 26, H * (.44 + i * .055), .7 + i * .05);
     }
-    function drawPreviewTree(ctx, x, y, s) {
-      ctx.fillStyle = "#9b5b28";
-      ctx.fillRect(x - 5 * s, y + 18 * s, 10 * s, 18 * s);
-      ctx.fillStyle = "#2fab4b";
-      ctx.beginPath();
-      ctx.moveTo(x, y - 28 * s);
-      ctx.lineTo(x - 25 * s, y + 25 * s);
-      ctx.lineTo(x + 25 * s, y + 25 * s);
-      ctx.closePath();
-      ctx.fill();
+    function drawCurb(ctx, x, y, z) {
+      ctx.fillStyle = Math.floor(z * 20) % 2 ? "#fff" : "#ef4444";
+      ctx.fillRect(x - 18, y, 36, 14 + z * 14);
     }
-    function drawPreviewKart(ctx, x, y, s, color) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.fillStyle = "rgba(0,0,0,.18)";
-      ctx.beginPath();
-      ctx.ellipse(0, 28 * s, 48 * s, 12 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#1f2937";
-      [-34, 34].forEach((wx) => {
-        ctx.fillRect(wx * s - 12 * s, -9 * s, 24 * s, 50 * s);
+    function drawTree(ctx, x, y, s) {
+      ctx.fillStyle = "#9b5b28"; ctx.fillRect(x - 5 * s, y + 18 * s, 10 * s, 18 * s);
+      ctx.fillStyle = "#33aa4a"; ctx.beginPath(); ctx.moveTo(x, y - 28 * s); ctx.lineTo(x - 25 * s, y + 25 * s); ctx.lineTo(x + 25 * s, y + 25 * s); ctx.closePath(); ctx.fill();
+    }
+    function relToScreen(delta, lane, W, H) {
+      const clamped = Math.max(0, Math.min(.18, delta));
+      const t = 1 - clamped / .18;
+      return { x: W / 2 + lane * (54 + t * 150) + Math.sin((state.progress + delta) * 50) * 55 * (1 - t), y: H * (.42 + t * .40), scale: .38 + t * .92, visible: delta >= -0.02 && delta <= .18 };
+    }
+    function drawObjects(ctx, W, H) {
+      state.objects.forEach((obj) => {
+        if (!obj.active) return;
+        const pos = relToScreen(obj.progress - state.progress, obj.lane, W, H);
+        if (!pos.visible) return;
+        drawItem(ctx, pos.x, pos.y, pos.scale, obj.type);
       });
-      ctx.fillStyle = color;
-      ctx.fillRect(-43 * s, -34 * s, 86 * s, 78 * s);
-      ctx.fillStyle = "rgba(255,255,255,.26)";
-      ctx.fillRect(-31 * s, -25 * s, 62 * s, 20 * s);
-      ctx.fillStyle = "#fff7d6";
-      ctx.beginPath();
-      ctx.arc(0, -42 * s, 27 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 5 * s;
-      ctx.stroke();
+    }
+    function drawRivals(ctx, W, H) {
+      const rivals = [...state.rivals];
+      Object.values(state.remotePlayers).forEach((p, i) => { if (p.id !== state.playerId) rivals.push({ ...p, lane: (i % 3) - 1, color: p.color || COLORS[i % COLORS.length] }); });
+      rivals.forEach((r) => {
+        const pos = relToScreen(r.progress - state.progress, r.lane || 0, W, H);
+        if (pos.visible) drawKart(ctx, pos.x, pos.y, pos.scale, r.color || "#f05b5b", 0, r.character || "rival");
+      });
+    }
+    function drawKart(ctx, x, y, s, color, tilt, character) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+      ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(0, 24 * s, 46 * s, 12 * s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1f2937"; [-34, 34].forEach((wx) => { ctx.fillRect(wx * s - 11 * s, -8 * s, 22 * s, 44 * s); });
+      ctx.fillStyle = color; roundRect(ctx, -42 * s, -30 * s, 84 * s, 70 * s, 10 * s); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.22)"; roundRect(ctx, -30 * s, -22 * s, 60 * s, 18 * s, 8 * s); ctx.fill();
+      ctx.fillStyle = "#fff7d6"; ctx.beginPath(); ctx.arc(0, -38 * s, 27 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2d3748"; ctx.font = `${18 * s}px ${getComputedStyle(document.body).fontFamily}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(character === "hana" ? "花" : character === "sora" ? "空" : character === "kira" ? "星" : "も", 0, -38 * s);
       ctx.restore();
     }
-    function drawPreviewHero() {
-      if (state.isPlaying) return;
-      const ctx = els.heroCanvas.getContext("2d"), c = els.heroCanvas, dpr = devicePixelRatio;
-      const W = c.width / dpr, H = c.height / dpr;
-      ctx.clearRect(0, 0, c.width, c.height);
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      const savedDistance = state.distance;
-      state.distance = performance.now() * .03;
-      drawPreviewScene(ctx, W, H);
-      drawPreviewKart(ctx, W * .5, H - 62, .72, "#1599d4");
-      state.distance = savedDistance;
+    function drawItem(ctx, x, y, s, type) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      if (type === "coin") { ctx.fillStyle = "#f7c948"; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "#fff5bf"; ctx.lineWidth = 5; ctx.stroke(); ctx.fillStyle = "#9a6b00"; ctx.fillText("$", -5, 7); }
+      if (type === "clock") { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "#3ebf6a"; ctx.lineWidth = 5; ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -11); ctx.lineTo(9, 0); ctx.stroke(); }
+      if (type === "boost") { ctx.fillStyle = "#9a7cff"; ctx.beginPath(); ctx.moveTo(-12, 20); ctx.lineTo(2, 2); ctx.lineTo(-8, 2); ctx.lineTo(12, -22); ctx.lineTo(4, -3); ctx.lineTo(16, -3); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.stroke(); }
+      if (type === "question") { ctx.fillStyle = "#ff9d37"; roundRect(ctx, -24, -24, 48, 48, 8); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.stroke(); ctx.fillStyle = "#fff"; ctx.font = "bold 34px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", 0, 3); }
       ctx.restore();
-      requestAnimationFrame(drawPreviewHero);
     }
-
-    // Mini Map drawing on 132x132 canvas
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
     function drawMini() {
       const ctx = els.miniCanvas.getContext("2d"), W = els.miniCanvas.width, H = els.miniCanvas.height;
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(0,0,0,0.4)";
-      ctx.fillRect(0, 0, W, H);
-      
-      ctx.save();
-      ctx.beginPath();
-      ctx.strokeStyle = "rgba(255,255,255,0.7)";
-      ctx.lineWidth = 12;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      
-      for (let i = 0; i <= 20; i++) {
-        let testZ = state.playerZ - (i * 50);
-        let curveDelta = getCurveShift(testZ) - getCurveShift(state.playerZ);
-        let mapX = 66 + (curveDelta * 1.6);
-        let mapY = 110 - (i * 5.5);
-        if (i === 0) ctx.moveTo(mapX, mapY);
-        else ctx.lineTo(mapX, mapY);
-      }
-      ctx.stroke();
-      
-      // Player (Blue Dot)
-      ctx.fillStyle = "#1599d4";
-      ctx.beginPath();
-      ctx.arc(66 + (state.playerX * 1.6), 110, 5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Bots
-      state.rivals.forEach((r) => {
-        let zDist = state.playerZ - r.baseZ;
-        if (zDist > -1000 && zDist < 100) {
-          ctx.fillStyle = r.color;
-          let curveDelta = getCurveShift(r.baseZ) - getCurveShift(state.playerZ);
-          let mapX = 66 + ((r.baseX + curveDelta) * 1.6);
-          let mapY = 110 - ((-zDist / 50) * 5.5);
-          ctx.beginPath();
-          ctx.arc(mapX, mapY, 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      });
-      
-      // Remote Players
-      for (const id in remoteKarts) {
-        const rk = remoteKarts[id];
-        let zDist = state.playerZ - rk.baseZ;
-        if (zDist > -1000 && zDist < 100) {
-          ctx.fillStyle = "#ff7e40"; 
-          let curveDelta = getCurveShift(rk.baseZ) - getCurveShift(state.playerZ);
-          let mapX = 66 + ((rk.baseX + curveDelta) * 1.6);
-          let mapY = 110 - ((-zDist / 50) * 5.5);
-          ctx.beginPath();
-          ctx.arc(mapX, mapY, 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      
-      ctx.restore();
+      ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#789945"; ctx.fillRect(0, 0, W, H);
+      drawMiniPath(ctx, "#ead9b6", 24); drawMiniPath(ctx, "#334047", 16); drawMiniPath(ctx, "rgba(255,255,255,.7)", 2, [5, 5]);
+      const p = pointAt(state.progress); ctx.fillStyle = state.color; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 5, 0, Math.PI * 2); ctx.fill();
+      state.rivals.forEach((r) => { const rp = pointAt(r.progress); ctx.fillStyle = r.color; ctx.beginPath(); ctx.arc(rp.x * W, rp.y * H, 3.5, 0, Math.PI * 2); ctx.fill(); });
+    }
+    function drawMiniPath(ctx, color, width, dash = []) {
+      ctx.save(); ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.setLineDash(dash);
+      TRACK.forEach(([x, y], i) => i ? ctx.lineTo(x * 132, y * 132) : ctx.moveTo(x * 132, y * 132)); ctx.stroke(); ctx.restore();
+    }
+    function drawHero() {
+      const ctx = els.heroCanvas.getContext("2d"), c = els.heroCanvas, w = c.width, h = c.height, d = devicePixelRatio;
+      ctx.clearRect(0, 0, w, h); ctx.save(); ctx.scale(d, d); drawWorld(ctx, w / d, h / d, performance.now() * .00004); drawKart(ctx, w / d * .5, h / d * .72, .9, "#2799dc", 0, "momo"); ctx.restore(); requestAnimationFrame(drawHero);
     }
 
-    // Key and Touch Controllers Setup
+    function toast(text) {
+      els.toast.textContent = text; els.toast.classList.add("show");
+      clearTimeout(toast.timer); toast.timer = setTimeout(() => els.toast.classList.remove("show"), 900);
+    }
     const keys = ["1","2","3","4","5","6","7","8","9","清除","0","送出"];
     els.keypad.innerHTML = keys.map((k) => `<button class="key ${k === "清除" ? "clear" : ""}" data-key="${k}">${k}</button>`).join("");
     els.keypad.addEventListener("click", (e) => {
-      const k = e.target.closest(".key")?.dataset.key;
-      if (!k) return;
+      const k = e.target.closest(".key")?.dataset.key; if (!k) return;
       if (k === "清除") els.answerInput.value = "";
       else if (k === "送出") submitAnswer();
       else if (els.answerInput.value.length < 6) els.answerInput.value += k;
     });
-    els.submitAnswer.addEventListener("click", checkAnswer);
-
+    els.submitAnswer.addEventListener("click", submitAnswer);
     window.addEventListener("keydown", (e) => {
       if (els.questionModal.classList.contains("active")) {
         if (/^[0-9]$/.test(e.key) && els.answerInput.value.length < 6) { e.preventDefault(); els.answerInput.value += e.key; }
@@ -1386,52 +768,29 @@
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") state.steer = -1;
       if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") state.steer = 1;
     }, true);
-    
     window.addEventListener("keyup", (e) => {
-      if (!state.isPlaying || state.isPaused) return;
-      if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && state.steer === -1) state.steer = 0;
-      if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && state.steer === 1) state.steer = 0;
+      if ((e.key === "ArrowLeft" || e.key === "a" || e.key === "A") && state.steer < 0) state.steer = 0;
+      if ((e.key === "ArrowRight" || e.key === "d" || e.key === "D") && state.steer > 0) state.steer = 0;
     });
-
-    const addSteerEvent = (el, val) => {
-      el.addEventListener('touchstart', (e)=>{ e.preventDefault(); state.steer = val; });
-      el.addEventListener('touchend', (e)=>{ e.preventDefault(); state.steer = 0; });
-      el.addEventListener('mousedown', (e)=>{ e.preventDefault(); state.steer = val; });
-      el.addEventListener('mouseup', ()=>{ state.steer = 0; });
-      el.addEventListener('mouseleave', ()=>{ state.steer = 0; });
-    };
-    addSteerEvent(els.leftBtn, -1);
-    addSteerEvent(els.rightBtn, 1);
-
-    els.backHome.addEventListener("click", () => {
-      els.gameScreen.classList.remove("active");
-      els.homeScreen.classList.add("active");
-      els.resultModal.classList.remove("active");
-      if (scene) {
-        // Clear Three.js meshes
-        npcs.forEach(n => scene.remove(n.mesh));
-        items.forEach(i => scene.remove(i.mesh));
-        for(let id in remoteKarts) scene.remove(remoteKarts[id].mesh);
-      }
-      drawPreviewHero();
-    });
+    function hold(btn, val) {
+      btn.addEventListener("pointerdown", (e) => { e.preventDefault(); state.steer = val; });
+      btn.addEventListener("pointerup", () => state.steer = 0);
+      btn.addEventListener("pointerleave", () => state.steer = 0);
+    }
+    hold(els.leftBtn, -1); hold(els.rightBtn, 1);
+    els.backHome.addEventListener("click", () => { els.gameScreen.classList.remove("active"); els.homeScreen.classList.add("active"); els.resultModal.classList.remove("active"); });
     els.again.addEventListener("click", startRace);
 
-    function saveScore() {
-      const entry = { name: state.studentId, mode: state.mode === "solo" ? "單人" : "對戰", score: state.score, correct: state.correct, date: Date.now() };
-      const local = loadLocalScores();
-      local.push(entry);
-      local.sort((a, b) => b.score - a.score);
-      local.splice(8);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+    function saveScore(record) {
+      const entry = { name: state.name, mode: state.mode === "solo" ? "單人" : "對戰", score: state.score, correct: state.correct, date: Date.now() };
+      const local = loadLocalScores(); local.push(entry); local.sort((a, b) => b.score - a.score); local.splice(8); localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
       saveRemoteScore(entry);
     }
     function loadLocalScores() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; } }
     async function saveRemoteScore(entry) {
-      const fb = await getFirebase().catch(() => null);
-      if (!fb) return;
+      const fb = await getFirebase().catch(() => null); if (!fb) return;
       const { db, collection, addDoc, serverTimestamp } = fb;
-      await addDoc(collection(db, FIREBASE_COLLECTION), { ...entry, createdAt: serverTimestamp() }).catch(() => {});
+      await addDoc(collection(db, FIREBASE_COLLECTION), { ...entry, createdAt: serverTimestamp() });
     }
     async function showLeaderboard() {
       els.leaderModal.classList.add("active");
@@ -1442,45 +801,18 @@
           const { db, collection, getDocs, query, orderBy, limit } = fb;
           const snap = await getDocs(query(collection(db, FIREBASE_COLLECTION), orderBy("score", "desc"), limit(8)));
           scores = snap.docs.map((d) => d.data());
-        } catch (error) {}
+        } catch (e) { console.warn(e); }
       }
       els.leaderRows.innerHTML = scores.length ? scores.map((s, i) => `<tr><td>${i + 1}</td><td>${escapeHTML(s.name)}</td><td>${escapeHTML(s.mode || "單人")}</td><td>${s.score || 0}</td></tr>`).join("") : `<tr><td colspan="4">目前沒有紀錄</td></tr>`;
     }
 
-    function submitAnswer() {
-      checkAnswer();
-    }
-
-    function toast(text) {
-      els.toast.textContent = text;
-      els.toast.classList.add("show");
-      clearTimeout(toast.timer);
-      toast.timer = setTimeout(() => els.toast.classList.remove("show"), 900);
-    }
-
-    function fitCanvas() {
-      const hRect = els.heroCanvas.getBoundingClientRect();
-      els.heroCanvas.width = Math.max(1, Math.floor(hRect.width * devicePixelRatio));
-      els.heroCanvas.height = Math.max(1, Math.floor(hRect.height * devicePixelRatio));
-
-      if (renderer && camera) {
-        const w = els.gameCanvas.clientWidth;
-        const h = els.gameCanvas.clientHeight;
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h, false);
-      }
-    }
-
     bindHome();
     fitCanvas();
-    drawPreviewHero();
-    window.addEventListener("resize", fitCanvas);
+    drawHero();
     getFirebase().catch(() => {
       els.firebaseStatus.textContent = "本機排行榜";
       els.firebaseStatus.className = "pill firebase-status local";
     });
-
   </script>
 </body>
 </html>
